@@ -26,3 +26,11 @@ Build outputs are written to `dist/web` and `dist/extension/{chrome,firefox,edge
 
 BioKhoj is MIT licensed.
 
+
+## History
+
+This repository starts at the extraction. BioKhoj was developed inside the
+BioLang monorepo under `website/biokhoj and website/extension/biokhoj`, and that history is
+preserved there: it is reachable in
+[oriclabs/biolang](https://github.com/oriclabs/biolang) up to commit
+`00a624e`, the commit that removed the sources once this repository existed.
