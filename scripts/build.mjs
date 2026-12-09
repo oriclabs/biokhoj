@@ -12,6 +12,9 @@ async function copyTree(from, to) {
 }
 
 await rm(dist, { recursive: true, force: true });
+// src/web/js/biokhoj-core.js is the only copy of the core. The extension does
+// not load it (its sidebar and background use biokhoj-shared.js), so it is not
+// copied there; tests/repository.test.mjs fails if a second copy appears.
 await copyTree(path.join(src, "web"), path.join(dist, "web"));
 
 for (const browser of ["chrome", "firefox", "edge"]) {

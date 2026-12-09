@@ -448,7 +448,7 @@ function renderPaperCard(paper, isReadingList) {
   if (isReadingList) {
     notesSection = `
       <div class="mt-2 pt-2 border-t border-slate-700/50">
-        <textarea data-pmid="${paper.pmid}" class="paper-notes w-full bg-transparent text-xs text-slate-400 placeholder-slate-600 resize-none focus:outline-none" rows="2" placeholder="Add notes...">${escapeHtml(paper.notes || '')}</textarea>
+        <textarea data-pmid="${escapeHtml(paper.pmid)}" class="paper-notes w-full bg-transparent text-xs text-slate-400 placeholder-slate-600 resize-none focus:outline-none" rows="2" placeholder="Add notes...">${escapeHtml(paper.notes || '')}</textarea>
         ${(paper.paperTags || []).length > 0 ? `<div class="flex flex-wrap gap-1 mt-1">${paper.paperTags.map(t => `<span class="chip bg-slate-700/50 text-slate-400">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
       </div>`;
   }
@@ -457,9 +457,9 @@ function renderPaperCard(paper, isReadingList) {
   const hasFullAbstract = fullAbstract.length > 180;
 
   return `
-    <div class="bg-surface-800 border border-slate-700/50 rounded-xl p-4 hover:border-slate-600 transition ${readOpacity} fade-in" data-pmid="${paper.pmid}">
+    <div class="bg-surface-800 border border-slate-700/50 rounded-xl p-4 hover:border-slate-600 transition ${readOpacity} fade-in" data-pmid="${escapeHtml(paper.pmid)}">
       <div class="flex items-start gap-3">
-        <button class="signal-badge flex-shrink-0 ${signalClass} text-white text-xs font-bold px-2 py-1 rounded-lg cursor-pointer hover:opacity-80 transition" data-pmid="${paper.pmid}" title="Click for breakdown">
+        <button class="signal-badge flex-shrink-0 ${signalClass} text-white text-xs font-bold px-2 py-1 rounded-lg cursor-pointer hover:opacity-80 transition" data-pmid="${escapeHtml(paper.pmid)}" title="Click for breakdown">
           ${score >= 80 ? '&#9733; ' : score < 50 ? '&#9888; ' : ''}${score}
         </button>
         <div class="flex-1 min-w-0">
@@ -469,25 +469,25 @@ function renderPaperCard(paper, isReadingList) {
             <span class="text-slate-600">|</span>
             <span class="font-medium text-slate-300">${escapeHtml(paper.journal || 'Preprint')}</span>
             <span class="text-slate-600">|</span>
-            <span>${paper.date || 'Unknown'}</span>
+            <span>${escapeHtml(paper.date || 'Unknown')}</span>
             ${citationBadge}
             ${backlogBadge}
           </div>
-          <p class="text-xs text-slate-500 leading-relaxed mb-2 abstract-preview" data-pmid="${paper.pmid}">${escapeHtml(abstractPreview)}${hasFullAbstract ? ' <span class="text-saffron-400/70 cursor-pointer hover:text-saffron-400 abstract-expand-btn">more</span>' : ''}</p>
-          <p class="text-xs text-slate-400 leading-relaxed mb-2 hidden abstract-full" data-pmid="${paper.pmid}">${escapeHtml(fullAbstract)} <span class="text-saffron-400/70 cursor-pointer hover:text-saffron-400 abstract-collapse-btn">less</span></p>
+          <p class="text-xs text-slate-500 leading-relaxed mb-2 abstract-preview" data-pmid="${escapeHtml(paper.pmid)}">${escapeHtml(abstractPreview)}${hasFullAbstract ? ' <span class="text-saffron-400/70 cursor-pointer hover:text-saffron-400 abstract-expand-btn">more</span>' : ''}</p>
+          <p class="text-xs text-slate-400 leading-relaxed mb-2 hidden abstract-full" data-pmid="${escapeHtml(paper.pmid)}">${escapeHtml(fullAbstract)} <span class="text-saffron-400/70 cursor-pointer hover:text-saffron-400 abstract-collapse-btn">less</span></p>
           <div class="flex items-center justify-between">
             <div class="flex flex-wrap gap-1.5">${entityChips}</div>
             <div class="flex items-center gap-1 flex-shrink-0 ml-2">
-              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="read" data-pmid="${paper.pmid}" title="${paper.read ? 'Mark unread' : 'Mark read'}">
+              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="read" data-pmid="${escapeHtml(paper.pmid)}" title="${paper.read ? 'Mark unread' : 'Mark read'}">
                 <svg class="w-4 h-4 ${paper.read ? 'text-green-400' : 'text-slate-600'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
               </button>
-              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="star" data-pmid="${paper.pmid}" title="Star">
+              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="star" data-pmid="${escapeHtml(paper.pmid)}" title="Star">
                 <svg class="w-4 h-4 ${starFill}" fill="${paper.starred ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
               </button>
-              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="save" data-pmid="${paper.pmid}" title="${paper.saved ? 'Remove from reading list' : 'Save to reading list'}">
+              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="save" data-pmid="${escapeHtml(paper.pmid)}" title="${paper.saved ? 'Remove from reading list' : 'Save to reading list'}">
                 <svg class="w-4 h-4 ${saveFill}" fill="${paper.saved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
               </button>
-              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="cite" data-pmid="${paper.pmid}" title="Copy citation">
+              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="cite" data-pmid="${escapeHtml(paper.pmid)}" title="Copy citation">
                 <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
               </button>
             </div>
@@ -663,7 +663,7 @@ async function renderWatchlist() {
     const pausedClass = entity.paused ? 'opacity-50' : '';
 
     return `
-      <div class="bg-surface-800 border border-slate-700/50 rounded-xl p-3 flex items-center justify-between gap-3 ${pausedClass} fade-in" data-entity-id="${entity.id}">
+      <div class="bg-surface-800 border border-slate-700/50 rounded-xl p-3 flex items-center justify-between gap-3 ${pausedClass} fade-in" data-entity-id="${escapeHtml(entity.id)}">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <span class="w-2 h-2 rounded-full ${entity.priority === 'high' ? 'bg-purple-400' : entity.priority === 'low' ? 'bg-slate-500' : 'bg-saffron-400'} flex-shrink-0"></span>
           <div class="min-w-0">
@@ -677,10 +677,10 @@ async function renderWatchlist() {
           </div>
         </div>
         <div class="flex items-center gap-1 flex-shrink-0">
-          <button class="entity-action p-1.5 rounded hover:bg-surface-700 transition" data-action="pause" data-id="${entity.id}" title="${entity.paused ? 'Resume' : 'Pause'}">
+          <button class="entity-action p-1.5 rounded hover:bg-surface-700 transition" data-action="pause" data-id="${escapeHtml(entity.id)}" title="${entity.paused ? 'Resume' : 'Pause'}">
             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${entity.paused ? 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z' : 'M10 9v6m4-6v6'}"/></svg>
           </button>
-          <button class="entity-action p-1.5 rounded hover:bg-surface-700 transition" data-action="delete" data-id="${entity.id}" title="Remove">
+          <button class="entity-action p-1.5 rounded hover:bg-surface-700 transition" data-action="delete" data-id="${escapeHtml(entity.id)}" title="Remove">
             <svg class="w-4 h-4 text-slate-500 hover:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
           </button>
         </div>
@@ -1833,11 +1833,16 @@ function bindExportDropdown() {
 // 17. Utility Functions
 // ---------------------------------------------------------------------------
 
+// Lives in the core so it is unit-tested. It escapes quotes too: many callers
+// put its output inside attribute values, where the old textContent version
+// let a stray " end the attribute.
 function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+  return window.BioKhojCore.escapeHtml(str);
+}
+
+// href value for a link built from API data: http(s) only, escaped.
+function safeHref(url) {
+  return escapeHtml(window.BioKhojCore.safeHttpUrl(url) || '#');
 }
 
 function timeSince(timestamp) {
@@ -2039,7 +2044,7 @@ async function renderJournalClubCard() {
       <div class="flex flex-wrap gap-2">
         <button id="jc-copy-slack" class="px-3 py-1 bg-saffron-400 text-surface-900 rounded-lg text-xs font-semibold hover:bg-saffron-300 transition">Copy for Slack</button>
         <button id="jc-pick-another" class="px-3 py-1 bg-surface-700 text-slate-300 rounded-lg text-xs hover:bg-surface-600 transition">Pick Another</button>
-        <a href="https://pubmed.ncbi.nlm.nih.gov/${paper.pmid}" target="_blank" rel="noopener" class="px-3 py-1 bg-surface-700 text-slate-300 rounded-lg text-xs hover:bg-surface-600 transition">Open</a>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(paper.pmid)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 bg-surface-700 text-slate-300 rounded-lg text-xs hover:bg-surface-600 transition">Open</a>
       </div>
     </div>`;
 
@@ -2108,7 +2113,7 @@ async function renderCollaborators() {
         <span class="text-xs text-slate-400 flex-shrink-0">${author.count} paper${author.count !== 1 ? 's' : ''}</span>
         <div class="flex gap-1 flex-shrink-0">
           <button class="collab-watch-btn px-2 py-0.5 text-[10px] rounded ${isWatched ? 'bg-saffron-400/20 text-saffron-400' : 'bg-surface-700 text-slate-400 hover:text-saffron-400'} transition" data-author="${escapeHtml(author.name)}" ${isWatched ? 'disabled' : ''}>${isWatched ? 'Watching' : 'Watch'}</button>
-          <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(author.name + '[author]')}" target="_blank" rel="noopener" class="px-2 py-0.5 text-[10px] bg-surface-700 text-slate-400 rounded hover:text-blue-400 transition">PubMed</a>
+          <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(author.name + '[author]')}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 text-[10px] bg-surface-700 text-slate-400 rounded hover:text-blue-400 transition">PubMed</a>
         </div>
       </div>`;
   });
@@ -2742,7 +2747,7 @@ async function fetchBioRxivTrending(forceRefresh) {
   try {
     const endDate = new Date().toISOString().slice(0, 10);
     const startDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const resp = await fetch(`https://api.biorxiv.org/details/biorxiv/${startDate}/${endDate}/0/10`);
+    const resp = await fetch(`https://api.biorxiv.org/details/biorxiv/${startDate}/${endDate}/0/json`);
     if (!resp.ok) throw new Error(`bioRxiv API ${resp.status}`);
     const data = await resp.json();
     const papers = (data.collection || []).slice(0, 10);
@@ -2782,7 +2787,7 @@ function renderTrendingCards(papers) {
       (p.authors || '').length > 80 ? (p.authors || '').slice(0, 80) + '...' : (p.authors || '')
     );
     const doi = p.doi || '';
-    const url = doi ? `https://doi.org/${doi}` : '#';
+    const doiUrl = doi ? `https://doi.org/${doi}` : '';
 
     const geneMatches = (p.title || '').match(/\b[A-Z][A-Z0-9]{1,5}\b/g) || [];
     const genes = [...new Set(geneMatches.filter(g => !/^(THE|AND|FOR|NOT|BUT|WITH|FROM|THAT|THIS|HAVE|BEEN|WERE|CELL|RNA|DNA|PCR)$/.test(g)))];
@@ -2793,7 +2798,7 @@ function renderTrendingCards(papers) {
           <span class="chip bg-emerald-800/40 text-emerald-300 flex-shrink-0">${category}</span>
           <span class="text-[11px] text-slate-500 flex-shrink-0">${date}</span>
         </div>
-        <a href="${url}" target="_blank" rel="noopener" class="text-sm font-semibold text-white hover:text-saffron-300 transition leading-snug block mb-1.5">${title}</a>
+        <a href="${safeHref(doiUrl)}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-white hover:text-saffron-300 transition leading-snug block mb-1.5">${title}</a>
         <p class="text-xs text-slate-500 mb-2">${authors}</p>
         <div class="flex items-center justify-between gap-2">
           <div class="flex flex-wrap gap-1">
@@ -2801,7 +2806,7 @@ function renderTrendingCards(papers) {
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
             ${genes.length > 0 ? `<button class="discover-watch-genes text-[11px] text-saffron-400 hover:text-saffron-300 transition px-2 py-1 rounded hover:bg-saffron-400/10" data-genes="${escapeHtml(genes.join(','))}" title="Watch extracted genes">+ Watch</button>` : ''}
-            <a href="${url}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 hover:text-white transition px-2 py-1 rounded hover:bg-surface-700">Open &#8599;</a>
+            <a href="${safeHref(doiUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-400 hover:text-white transition px-2 py-1 rounded hover:bg-surface-700">Open &#8599;</a>
           </div>
         </div>
       </div>`;
@@ -2996,7 +3001,7 @@ function renderDiscoverResults(results, query) {
       'PubMed', results.pubmed.length, 'bg-blue-600', results.pubmed.map(r => `
         <div class="flex items-start justify-between gap-3 py-2.5 border-b border-slate-700/30 last:border-0">
           <div class="min-w-0 flex-1">
-            <a href="${r.url}" target="_blank" rel="noopener" class="text-sm text-white hover:text-blue-300 transition font-medium leading-snug block">${escapeHtml(r.title)}</a>
+            <a href="${safeHref(r.url)}" target="_blank" rel="noopener noreferrer" class="text-sm text-white hover:text-blue-300 transition font-medium leading-snug block">${escapeHtml(r.title)}</a>
             <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(r.authors.length > 80 ? r.authors.slice(0, 80) + '...' : r.authors)}</p>
             <div class="flex items-center gap-2 mt-1 text-xs text-slate-400">
               <span class="font-medium text-slate-300">${escapeHtml(r.journal)}</span>
@@ -3006,7 +3011,7 @@ function renderDiscoverResults(results, query) {
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
             <button class="discover-watch-term text-[11px] text-saffron-400 hover:text-saffron-300 px-2 py-1 rounded hover:bg-saffron-400/10 transition" data-term="${escapeHtml(query)}" data-type="topic">Watch</button>
-            <a href="${r.url}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
+            <a href="${safeHref(r.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
           </div>
         </div>
       `).join('')
@@ -3026,7 +3031,7 @@ function renderDiscoverResults(results, query) {
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
             <button class="discover-watch-term text-[11px] text-saffron-400 hover:text-saffron-300 px-2 py-1 rounded hover:bg-saffron-400/10 transition" data-term="${escapeHtml(r.symbol)}" data-type="gene">Watch</button>
-            <a href="${r.url}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
+            <a href="${safeHref(r.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
           </div>
         </div>
       `).join('')
@@ -3043,7 +3048,7 @@ function renderDiscoverResults(results, query) {
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
             <button class="discover-watch-term text-[11px] text-saffron-400 hover:text-saffron-300 px-2 py-1 rounded hover:bg-saffron-400/10 transition" data-term="${escapeHtml(r.title)}" data-type="topic">Watch</button>
-            <a href="${r.url}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
+            <a href="${safeHref(r.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
           </div>
         </div>
       `).join('')
@@ -3072,7 +3077,7 @@ function renderDiscoverResults(results, query) {
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
             <button class="discover-watch-term text-[11px] text-saffron-400 hover:text-saffron-300 px-2 py-1 rounded hover:bg-saffron-400/10 transition" data-term="${escapeHtml(query)}" data-type="topic">Watch</button>
-            <a href="${r.url}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
+            <a href="${safeHref(r.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
           </div>
         </div>`;
       }).join('')
@@ -3092,7 +3097,7 @@ function renderDiscoverResults(results, query) {
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
             <button class="discover-watch-term text-[11px] text-saffron-400 hover:text-saffron-300 px-2 py-1 rounded hover:bg-saffron-400/10 transition" data-term="${escapeHtml(r.entryName.split('_')[0] || r.entryName)}" data-type="protein">Watch</button>
-            <a href="${r.url}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
+            <a href="${safeHref(r.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-surface-700 transition">Open &#8599;</a>
           </div>
         </div>
       `).join('')

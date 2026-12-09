@@ -8,14 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-// Load biokhoj-core.js in a sandbox with mock window, fetch, setTimeout
-// Try canonical location first, fall back to extension copy
-const corePathPrimary = path.join(__dirname, '..', '..', 'src', 'web', 'js', 'biokhoj-core.js');
-const corePathFallback = path.join(__dirname, '..', '..', 'src', 'extension', 'common', 'biokhoj-core.js');
-const coreSrc = fs.readFileSync(
-  fs.existsSync(corePathPrimary) ? corePathPrimary : corePathFallback,
-  'utf8'
-);
+// Load biokhoj-core.js (its single source) in a sandbox with mock window, fetch, setTimeout
+const coreSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'web', 'js', 'biokhoj-core.js'), 'utf8');
 
 // Mock fetch that returns configurable responses
 let fetchResponses = [];
@@ -1235,4 +1229,54 @@ test('detectCoMentions — works with mixed entity formats', () => {
   const entities = [{ term: 'BRCA1' }, { name: 'TP53' }]; // Mixed
   const result = core.detectCoMentions(papers, entities);
   assert.strictEqual(result.length, 1);
+});
+
+// ══════════════════════════════════════════════════════════════════════
+// Review fixes: drug classification, HTML safety, bioRxiv window
+// ══════════════════════════════════════════════════════════════════════
+
+test('classifyEntity — biology words are not drugs', () => {
+  for (const word of ['kinase', 'polymerase', 'adenine', 'cytosine', 'protein', 'keratin', 'biotin', 'peptide', 'nucleotide']) {
+    assert.notStrictEqual(core.classifyEntity(word).type, 'drug', word);
+  }
+});
+
+test('classifyEntity — drug names are drugs', () => {
+  for (const word of ['imatinib', 'trastuzumab', 'olaparib', 'lisinopril', 'semaglutide', 'octreotide', 'exenatide']) {
+    assert.strictEqual(core.classifyEntity(word).type, 'drug', word);
+  }
+});
+
+test('escapeHtml — escapes markup and quotes for attribute use', () => {
+  assert.strictEqual(core.escapeHtml(`"><img src=x onerror='a'>&`), '&quot;&gt;&lt;img src=x onerror=&#39;a&#39;&gt;&amp;');
+  assert.strictEqual(core.escapeHtml(undefined), '');
+  assert.strictEqual(core.escapeHtml(42), '42');
+});
+
+test('safeHttpUrl — only http(s) links survive', () => {
+  assert.strictEqual(core.safeHttpUrl('https://doi.org/10.1/x'), 'https://doi.org/10.1/x');
+  assert.strictEqual(core.safeHttpUrl('javascript:alert(1)'), '');
+  assert.strictEqual(core.safeHttpUrl('data:text/html,hi'), '');
+  assert.strictEqual(core.safeHttpUrl('#'), '');
+});
+
+test('searchBioRxiv — pages the window once and reuses it across entities', async () => {
+  resetFetch();
+  const rec = (i, title) => ({ title: title || `Preprint ${i}`, abstract: '', doi: `10.1101/x.${i}`, date: '2026-12-01' });
+  const all = Array.from({ length: 75 }, (_, i) => rec(i));
+  all[5] = rec(5, 'BRCA1 early');
+  all[72] = rec(72, 'BRCA1 late');
+  all[40] = rec(40, 'TP53 middle');
+  for (const cursor of [0, 30, 60]) {
+    fetchResponses.push({ body: {
+      messages: [{ status: 'ok', cursor, count: Math.min(30, 75 - cursor), total: '75' }],
+      collection: all.slice(cursor, cursor + 30)
+    } });
+  }
+  const brca = await core.searchBioRxiv('BRCA1', 10, 6);
+  const tp53 = await core.searchBioRxiv('TP53', 10, 6);
+  assert.deepStrictEqual(fetchCalls.map(c => c.url.split('/').slice(-2).join('/')), ['0/json', '30/json', '60/json']);
+  assert.deepStrictEqual([...brca.map(p => p.title)], ['BRCA1 late', 'BRCA1 early'], 'newest first');
+  assert.deepStrictEqual([...tp53.map(p => p.title)], ['TP53 middle']);
+  resetFetch();
 });
