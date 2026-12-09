@@ -660,8 +660,8 @@ CREATE TABLE timers (
 - Share via system share sheet
 
 ### v2: Same origin
-- PWA at lang.bio/biokhoj shares IndexedDB with mobile browser
-- Deep link intercept: lang.bio/biokhoj → open native app
+- PWA at biolang.dev/biokhoj shares IndexedDB with mobile browser
+- Deep link intercept: biolang.dev/biokhoj → open native app
 
 ### v3: Cloud sync (optional, opt-in)
 - Optional encrypted backend for cross-device sync
