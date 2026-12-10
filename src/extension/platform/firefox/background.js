@@ -626,7 +626,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === "open-pwa") {
-    browser.tabs.create({ url: "https://biolang.dev/biokhoj/" });
+    browser.tabs.create({ url: "https://khoj.biolang.dev/" });
     sendResponse({ ok: true });
     return true;
   }

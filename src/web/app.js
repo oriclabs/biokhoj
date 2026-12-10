@@ -31,6 +31,10 @@ let lastFailedOp = null;
 // ---------------------------------------------------------------------------
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // BioKhoj moved from biolang.dev/biokhoj/ to khoj.biolang.dev. On the first
+  // visit here, bring the watchlist, papers and settings over before anything
+  // reads or writes the database. It never overwrites data already here.
+  if (window.BiolangMove) await window.BiolangMove.run();
   // Earlier versions could store a paper twice when two checks overlapped.
   try { await store.mergeDuplicatePapers(); } catch (err) { console.warn('Could not merge duplicate papers:', err); }
   // Scores an earlier version stored wrongly are corrected.

@@ -22,6 +22,7 @@
 - **Larger text and controls:** text is at least 11 px, controls at least 24 px, and contrast meets WCAG AA in both themes.
 
 ### Web app
+- **New address: khoj.biolang.dev.** The web app is published from this repository; biolang.dev/biokhoj/ redirects there. On the first visit it brings your watchlist, papers, reading list and settings over from biolang.dev and then clears them there. It never overwrites data already saved at the new address. The extensions open and link to the new address.
 - **Search:** available on phones, and typing on any tab opens the feed.
 - **Clear states:** the feed says when a check is running, and when filters hide every paper it offers *Show all papers*.
 - **No dark flash** on load for light-theme users.

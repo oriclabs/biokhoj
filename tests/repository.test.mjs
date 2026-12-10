@@ -52,7 +52,7 @@ test("manifests name Oric Labs as author, carry no email, and link biolang.dev",
     // Firefox's add-on id has an email-like form by design; everything else must not
     const { browser_specific_settings, ...rest } = manifest;
     assert.doesNotMatch(JSON.stringify(rest), /[\w.+-]+@[\w-]+\.[\w.]+/, `${browser} manifest has an email address`);
-    assert.equal(manifest.homepage_url, "https://biolang.dev/biokhoj/");
+    assert.equal(manifest.homepage_url, "https://khoj.biolang.dev/");
   }
 });
 
@@ -130,4 +130,15 @@ test("the web app loads nothing from another site, and ships what it used to fet
   // The service worker caches the local copies for offline use.
   const sw = await readFile(new URL("../dist/web/sw.js", import.meta.url), "utf8");
   for (const file of ["./app.css", "./vendor/dexie.min.js", "./vendor/chart.umd.min.js"]) assert.ok(sw.includes(`'${file}'`), file);
+});
+
+test("the web app brings data over from biolang.dev before it starts, and keeps the mover offline", async () => {
+  const html = await readFile(new URL("../dist/web/index.html", import.meta.url), "utf8");
+  const mover = html.indexOf('src="js/move-from-biolang-dev.js"');
+  assert.ok(mover > 0 && mover < html.indexOf('src="app.js"'));
+  const app = await readFile(new URL("../dist/web/app.js", import.meta.url), "utf8");
+  const start = app.indexOf("document.addEventListener('DOMContentLoaded'");
+  assert.ok(app.indexOf("BiolangMove.run()", start) < app.indexOf("store.", start), "the move must run before the app touches storage");
+  const sw = await readFile(new URL("../dist/web/sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("'./js/move-from-biolang-dev.js'"));
 });
