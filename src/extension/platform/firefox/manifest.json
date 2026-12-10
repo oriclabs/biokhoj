@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "BioKhoj",
   "short_name": "BioKhoj",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Your personal research radar for biology. Monitor genes, drugs, and variants across literature.",
   "author": "Oric Labs",
   "homepage_url": "https://biolang.dev/biokhoj/",

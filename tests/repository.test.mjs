@@ -11,7 +11,7 @@ test("browser packages use the same product version", async () => {
   const versions = await Promise.all(["chrome", "firefox", "edge"].map(async browser =>
     JSON.parse(await readFile(new URL(`../dist/extension/${browser}/manifest.json`, import.meta.url), "utf8")).version
   ));
-  assert.deepEqual(new Set(versions), new Set(["1.0.0"]));
+  assert.deepEqual(new Set(versions), new Set(["1.1.0"]));
 });
 
 test("browser packages contain every runtime entry point", async () => {
