@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BioKhoj</title>
 <style>
+  /* Text greys per theme: each reaches 4.5:1 on its theme's backgrounds. */
+  body { --khoj-dim: #94a3b8; --khoj-muted: #8494a9; }
+  body.light-theme { --khoj-dim: #475569; --khoj-muted: #526073; }
+
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
@@ -87,7 +91,7 @@
     transition: border-color 0.15s;
   }
   .add-input:focus { border-color: #F4C430; }
-  .add-input::placeholder { color: #475569; }
+  .add-input::placeholder { color:var(--khoj-muted); }
 
   /* --- Tab bar --- */
   .sidebar-tabs {
@@ -107,7 +111,7 @@
     gap: 5px;
     padding: 8px 4px;
     background: none;
-    color: #64748b;
+    color:var(--khoj-dim);
     font-size: 12px;
     font-weight: 600;
     border: none;
@@ -146,7 +150,7 @@
     justify-content: space-between;
     padding: 6px 14px;
     font-size: 10px;
-    color: #64748b;
+    color:var(--khoj-dim);
     border-bottom: 1px solid #0f172a;
     margin-bottom: 4px;
   }
@@ -162,14 +166,14 @@
   #panel-search { padding: 4px 0; }
   #panel-search .discover-searching { padding: 14px; }
   #panel-trends { padding: 0; }
-  #panel-recent .empty-state { padding: 32px 14px; text-align: center; color: #64748b; font-size: 12px; }
+  #panel-recent .empty-state { padding: 32px 14px; text-align: center; color:var(--khoj-dim); font-size: 12px; }
   #panel-watch .onboarding-card { margin: 8px 14px; }
 
   /* Light theme tab overrides */
   body.light-theme .sidebar-tabs { background: #f8fafc; border-bottom-color: #e2e8f0; }
-  body.light-theme .sidebar-tab { color: #94a3b8; }
-  body.light-theme .sidebar-tab.active { color: #b8860b; border-bottom-color: #b8860b; }
-  body.light-theme .sidebar-tab:hover { color: #475569; }
+  body.light-theme .sidebar-tab { color: #526073; }
+  body.light-theme .sidebar-tab.active { color: #8a6508; border-bottom-color: #8a6508; }
+  body.light-theme .sidebar-tab:hover { color: #1e293b; }
   body.light-theme .status-bar { border-bottom-color: #e2e8f0; }
 
   /* --- Sections (legacy, keep for inner content) --- */
@@ -269,13 +273,13 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #64748b;
+    color:var(--khoj-dim);
     background: rgba(30,41,59,0.6);
     border-bottom: 1px solid #1e293b;
     border-left: 3px solid #334155;
   }
   .date-group-header span {
-    color: #64748b;
+    color:var(--khoj-dim);
     font-weight: 400;
     margin-left: 4px;
   }
@@ -324,7 +328,7 @@
     gap: 6px;
     margin-top: 4px;
     font-size: 10px;
-    color: #64748b;
+    color:var(--khoj-dim);
     flex-wrap: wrap;
   }
   .paper-journal { font-style: italic; }
@@ -347,7 +351,7 @@
   }
   .signal-high { background: #3b1f47; color: #c084fc; }
   .signal-mid { background: #1e293b; color: #94a3b8; }
-  .signal-low { background: #1e293b; color: #475569; }
+  .signal-low { background: #1e293b; color:var(--khoj-muted); }
 
   /* --- History items --- */
   .history-item {
@@ -359,7 +363,7 @@
   }
   .history-item:hover { background: #0f172a; opacity: 1; }
   .history-title { font-size: 11px; color: #94a3b8; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-  .history-meta { font-size: 9px; color: #475569; margin-top: 2px; }
+  .history-meta { font-size: 9px; color:var(--khoj-muted); margin-top: 2px; }
 
   /* --- Paper selection checkbox --- */
   .paper-checkbox {
@@ -397,7 +401,7 @@
   .empty-state {
     padding: 30px 20px;
     text-align: center;
-    color: #475569;
+    color:var(--khoj-muted);
   }
   .empty-state .icon { font-size: 28px; margin-bottom: 6px; }
   .empty-state p { font-size: 12px; margin-top: 4px; }
@@ -416,7 +420,7 @@
   }
   .bottom-bar .status {
     font-size: 10px;
-    color: #475569;
+    color:var(--khoj-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -515,7 +519,7 @@
     outline: none;
   }
   .search-filter-input:focus { border-color: #F4C430; }
-  .search-filter-input::placeholder { color: #475569; }
+  .search-filter-input::placeholder { color:var(--khoj-muted); }
   .sort-select {
     padding: 4px 6px;
     border-radius: 4px;
@@ -621,7 +625,7 @@
   }
   .rl-meta {
     font-size: 10px;
-    color: #64748b;
+    color:var(--khoj-dim);
     margin-top: 2px;
   }
   .rl-tags {
@@ -767,7 +771,7 @@
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #64748b;
+    color:var(--khoj-dim);
     font-weight: 600;
     margin-bottom: 2px;
   }
@@ -798,7 +802,7 @@
   }
   .pd-score-name {
     font-size: 10px;
-    color: #64748b;
+    color:var(--khoj-dim);
     text-transform: uppercase;
   }
   .pd-score-val {
@@ -1004,7 +1008,7 @@
   }
   .jc-journal {
     font-size: 11px;
-    color: #64748b;
+    color:var(--khoj-dim);
     font-style: italic;
     margin-bottom: 4px;
   }
@@ -1051,7 +1055,7 @@
   .collab-rank {
     font-size: 14px;
     font-weight: 700;
-    color: #64748b;
+    color:var(--khoj-dim);
     min-width: 24px;
     text-align: center;
   }
@@ -1063,7 +1067,7 @@
   }
   .collab-detail {
     font-size: 10px;
-    color: #64748b;
+    color:var(--khoj-dim);
     margin-top: 1px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1312,7 +1316,7 @@
     gap: 6px;
     margin-top: 3px;
     font-size: 10px;
-    color: #64748b;
+    color:var(--khoj-dim);
   }
   .trending-category {
     font-size: 9px;
@@ -1325,7 +1329,7 @@
   .trending-empty, .discover-search-empty {
     text-align: center;
     padding: 14px;
-    color: #475569;
+    color:var(--khoj-muted);
     font-size: 11px;
   }
 
@@ -1346,7 +1350,7 @@
     transition: border-color 0.15s;
   }
   .discover-input:focus { border-color: #F4C430; }
-  .discover-input::placeholder { color: #475569; }
+  .discover-input::placeholder { color:var(--khoj-muted); }
 
   .discover-results { padding: 0; }
   .discover-source-header {
@@ -1368,7 +1372,7 @@
   .discover-source-count {
     font-size: 9px;
     background: #1e293b;
-    color: #64748b;
+    color:var(--khoj-dim);
     padding: 1px 6px;
     border-radius: 8px;
     font-weight: 600;
@@ -1391,7 +1395,7 @@
   }
   .discover-result-sub {
     font-size: 10px;
-    color: #64748b;
+    color:var(--khoj-dim);
     margin-top: 2px;
   }
   .discover-result-actions {
@@ -1406,7 +1410,7 @@
   .discover-searching {
     text-align: center;
     padding: 14px;
-    color: #64748b;
+    color:var(--khoj-dim);
     font-size: 11px;
   }
 
@@ -1462,17 +1466,17 @@
 </div>
 
 <!-- Utility row -->
-<div style="display:flex;align-items:center;justify-content:space-between;padding:3px 14px;background:#0f172a;border-bottom:1px solid #1e293b;font-size:10px;color:#64748b">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:3px 14px;background:#0f172a;border-bottom:1px solid #1e293b;font-size:10px;color:#94a3b8">
   <span>Size:</span>
   <span style="display:inline-flex;align-items:center;border:1px solid #334155;border-radius:4px;overflow:hidden">
     <button class="btn" id="font-decrease" title="Decrease font" style="padding:2px 6px;font-size:10px;border-radius:0;background:transparent;color:#94a3b8">A-</button>
     <button class="btn" id="font-reset" title="Reset font" style="padding:2px 5px;font-size:10px;border-radius:0;background:transparent;color:#94a3b8;border-left:1px solid #334155;border-right:1px solid #334155">A</button>
     <button class="btn" id="font-increase" title="Increase font" style="padding:2px 6px;font-size:10px;border-radius:0;background:transparent;color:#94a3b8">A+</button>
   </span>
-  <span style="color:#334155">|</span>
+  <span style="color:#8494a9" aria-hidden="true">|</span>
   <span id="font-size-label" style="font-family:monospace;color:#94a3b8">100%</span>
   <span style="flex:1"></span>
-  <span style="color:#64748b;font-size:9px">Ctrl+Shift+K toggle</span>
+  <span style="color:#94a3b8;font-size:9px">Ctrl+Shift+K toggle</span>
 </div>
 
 <!-- Add entity -->
@@ -1533,8 +1537,8 @@
   <!-- Recently opened -->
   <div id="history-section" style="display:none;border-top:1px solid #1e293b;margin-top:8px">
     <div id="history-toggle" style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;cursor:pointer;user-select:none">
-      <span style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em">Recently opened</span>
-      <span id="history-arrow" style="font-size:8px;color:#475569;transition:transform 0.15s">&#9660;</span>
+      <span style="font-size:11px;font-weight:700;color:var(--khoj-muted);text-transform:uppercase;letter-spacing:0.05em">Recently opened</span>
+      <span id="history-arrow" style="font-size:8px;color:var(--khoj-muted);transition:transform 0.15s">&#9660;</span>
     </div>
     <ul id="history-list" class="paper-list" style="display:none"></ul>
   </div>
@@ -1559,7 +1563,7 @@
   </div>
   <div class="chip-list" id="watchlist-chips"></div>
   <div class="watch-empty" id="watch-empty" style="display:none">
-    <p style="color:#64748b;font-size:11px;text-align:center;padding:20px">Type a gene, drug, or variant above and click <strong style="color:#F4C430">Watch</strong></p>
+    <p style="color:var(--khoj-dim);font-size:11px;text-align:center;padding:20px">Type a gene, drug, or variant above and click <strong style="color:#F4C430">Watch</strong></p>
   </div>
 </div>
 
@@ -1622,9 +1626,9 @@
     <span class="overlay-title">Trends</span>
   </div>
   <div class="overlay-body" id="trends-body">
-    <p style="font-size:11px;color:#64748b;margin-bottom:10px">Paper frequency per watched entity (last 4 weeks)</p>
+    <p style="font-size:11px;color:var(--khoj-dim);margin-bottom:10px">Paper frequency per watched entity (last 4 weeks)</p>
     <div id="trends-list"></div>
-    <div id="trends-empty" style="text-align:center;padding:20px;color:#475569;font-size:12px;display:none">
+    <div id="trends-empty" style="text-align:center;padding:20px;color:var(--khoj-muted);font-size:12px;display:none">
       No trend data yet. Watch entities and check back.
     </div>
   </div>
@@ -1635,7 +1639,7 @@
   <div class="overlay-header">
     <button class="overlay-back" id="btn-close-reading-list">&#8592; Back</button>
     <span class="overlay-title" style="flex:1">Reading List</span>
-    <span style="font-size:10px;color:#64748b" id="rl-count">0 saved</span>
+    <span style="font-size:10px;color:var(--khoj-dim)" id="rl-count">0 saved</span>
   </div>
   <div class="overlay-body">
     <div class="rl-toolbar">
@@ -1658,7 +1662,7 @@
       </div>
     </div>
     <div id="rl-list"></div>
-    <div id="rl-empty" style="text-align:center;padding:20px;color:#475569;font-size:12px;display:none">
+    <div id="rl-empty" style="text-align:center;padding:20px;color:var(--khoj-muted);font-size:12px;display:none">
       No papers saved yet. Use the Save button on any paper.
     </div>
   </div>
@@ -1677,7 +1681,7 @@
         <span class="setting-label">NCBI API Key</span>
         <input type="text" class="setting-input" id="setting-api-key" placeholder="Optional" />
       </div>
-      <p style="font-size:10px;color:#475569;margin-top:2px">Increases rate limit from 3 to 10 req/s</p>
+      <p style="font-size:10px;color:var(--khoj-muted);margin-top:2px">Increases rate limit from 3 to 10 req/s</p>
     </div>
 
     <div class="setting-section">
@@ -1698,12 +1702,12 @@
         <span class="setting-label">Theme</span>
         <div class="toggle" id="toggle-theme-setting"></div>
       </div>
-      <p style="font-size:10px;color:#475569;margin-top:2px">Dark / Light</p>
+      <p style="font-size:10px;color:var(--khoj-muted);margin-top:2px">Dark / Light</p>
     </div>
 
     <div class="setting-section">
       <div class="setting-section-title">Journal Tiers</div>
-      <p style="font-size:10px;color:#475569;margin-bottom:4px">JSON: {"top": [...], "mid": [...]}</p>
+      <p style="font-size:10px;color:var(--khoj-muted);margin-bottom:4px">JSON: {"top": [...], "mid": [...]}</p>
       <textarea class="setting-textarea" id="setting-journal-tiers" rows="4"></textarea>
     </div>
 
@@ -1722,7 +1726,7 @@
     <div class="setting-section">
       <a href="#" id="settings-help-link" class="setting-link">Help &amp; Documentation &#8594;</a>
       <a href="https://github.com/oriclabs/biokhoj/issues" target="_blank" class="setting-link" style="font-size:11px">Report Issue &#8594;</a>
-      <p style="font-size:10px;color:#475569;margin-top:10px">BioKhoj v1.0 &mdash; Oric Labs</p>
+      <p style="font-size:10px;color:var(--khoj-muted);margin-top:10px">BioKhoj v1.0 &mdash; Oric Labs</p>
     </div>
   </div>
 </div>
@@ -1822,7 +1826,7 @@
   </div>
   <div class="overlay-body" id="jc-body">
     <div id="jc-card-container"></div>
-    <div id="jc-empty" style="text-align:center;padding:20px;color:#475569;font-size:12px;display:none">
+    <div id="jc-empty" style="text-align:center;padding:20px;color:var(--khoj-muted);font-size:12px;display:none">
       No papers from the last 7 days. Check back after your next scan.
     </div>
   </div>
@@ -1835,9 +1839,9 @@
     <span class="overlay-title">Collaboration Finder</span>
   </div>
   <div class="overlay-body">
-    <p style="font-size:11px;color:#64748b;margin-bottom:10px">Top authors across papers matching your watched entities</p>
+    <p style="font-size:11px;color:var(--khoj-dim);margin-bottom:10px">Top authors across papers matching your watched entities</p>
     <div id="collab-list"></div>
-    <div id="collab-empty" style="text-align:center;padding:20px;color:#475569;font-size:12px;display:none">
+    <div id="collab-empty" style="text-align:center;padding:20px;color:var(--khoj-muted);font-size:12px;display:none">
       No author data available yet. Papers need author information to analyze.
     </div>
   </div>
