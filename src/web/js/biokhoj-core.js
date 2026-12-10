@@ -181,6 +181,38 @@
   // Tier score values
   const TIER_SCORES = { 1: 15, 2: 10, 3: 5 };
 
+  /** A journal name in one spelling: case, "&", punctuation and a leading "The" ignored. */
+  function normaliseJournal(name) {
+    return String(name || "").toLowerCase()
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/&/g, " and ")
+      .replace(/[.,:;|]/g, " ")
+      .replace(/^\s*the\s+/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  const NORMALISED_TIERS = new Map(Object.entries(JOURNAL_TIERS).map(([k, t]) => [normaliseJournal(k), t]));
+
+  /**
+   * The tier (1-3) of a journal, or 0 if it is not listed. PubMed gives full
+   * names, which can add a qualifier to a listed one ("Proceedings of the
+   * National Academy of Sciences of the United States of America"); a
+   * listed name followed by " of ..." counts. Another journal that only
+   * shares the start ("Nature plants") does not.
+   * @param {string} name
+   * @returns {number}
+   */
+  function journalTier(name) {
+    const n = normaliseJournal(name);
+    if (!n) return 0;
+    if (NORMALISED_TIERS.has(n)) return NORMALISED_TIERS.get(n);
+    let best = "";
+    for (const key of NORMALISED_TIERS.keys()) {
+      if (key.length > best.length && n.startsWith(key + " of ")) best = key;
+    }
+    return best ? NORMALISED_TIERS.get(best) : 0;
+  }
+
   // ════════════════════════════════════════════════════════════════════
   // Entity Classification Patterns
   // Reuses BioGist-style regex patterns for biological entities
@@ -809,10 +841,8 @@
     }
 
     // ── Journal Tier (0-15) ──
-    const journalName = (paper.journal || "").toLowerCase().trim();
-    if (journalName && JOURNAL_TIERS[journalName] !== undefined) {
-      breakdown.journal_tier = TIER_SCORES[JOURNAL_TIERS[journalName]] || 0;
-    }
+    const tier = journalTier(paper.journal);
+    if (tier) breakdown.journal_tier = TIER_SCORES[tier] || 0;
 
     // ── Entity Match Count (0-10) ──
     // How many watched entities appear in title + abstract
@@ -1718,6 +1748,7 @@
     // API wrappers
     searchPubMed,
     decodeXmlText,
+    journalTier,
     searchBioRxiv,
     searchOpenAlex,
     getRelatedConcepts,

@@ -54,3 +54,39 @@ test("watching an entity and checking now lists its papers once", async ({ page,
   await expect(page.getByText("TP53 reactivation restores apoptosis")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("TP53 and BRCA1 co-loss")).toHaveCount(1);
 });
+
+test("paper titles show text, not PubMed's markup", async ({ page, context }) => {
+  await useStandInSources(context);
+  const storage = { ...STORAGE, biokhoj_papers: [
+    { ...STORAGE.biokhoj_papers[0], title: "Uptake in <i>Legionella pneumophila</i> of NH<sub>2</sub> groups &amp; T&#x2009;cells" },
+  ] };
+  await openSidebar(page, { storage });
+  await expect(page.locator(".paper-title").first()).toHaveText("Uptake in Legionella pneumophila of NH2 groups & T\u2009cells");
+});
+
+for (const theme of ["dark", "light"]) {
+  test(`an empty watchlist offers starter lists that fit and read well (${theme})`, async ({ page, context }) => {
+    await useStandInSources(context);
+    await openSidebar(page, { width: 320, storage: { biokhoj_onboarded: true, biokhoj_settings: { theme } } });
+    await page.locator("#sidebar-tabs [data-tab=\"watch\"]").click();
+    await settle(page);
+    await expect(page.locator("#starter-lists")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Watch Cancer genomics: TP53, BRCA1/ })).toBeVisible();
+    expect(await page.evaluate(pageProblems)).toEqual([]);
+  });
+}
+
+test("a starter list watches its topics and checks them", async ({ page, context }) => {
+  await useStandInSources(context);
+  await openSidebar(page, { storage: { biokhoj_onboarded: true } });
+  await page.locator("#sidebar-tabs [data-tab=\"watch\"]").click();
+  await page.getByRole("button", { name: /^Watch Cancer genomics/ }).click();
+
+  for (const term of ["TP53", "BRCA1", "BRCA2", "KRAS", "EGFR"]) await expect(page.locator("#watchlist-chips")).toContainText(term);
+  await expect(page.locator("#watchlist-count")).toHaveText("5");
+  // Five topics is no longer a short list.
+  await expect(page.locator("#starter-lists")).toBeHidden();
+
+  await page.locator("#sidebar-tabs [data-tab=\"recent\"]").click();
+  await expect(page.getByText("TP53 reactivation restores apoptosis")).toBeVisible({ timeout: 20_000 });
+});

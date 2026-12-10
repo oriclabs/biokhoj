@@ -84,7 +84,7 @@ async function searchPubMed(query, maxResults = 5) {
       if (!doc) return null;
       return {
         pmid: id,
-        title: doc.title || "Untitled",
+        title: plainText(doc.title) || "Untitled",
         journal: doc.fulljournalname || doc.source || "",
         date: doc.pubdate || doc.epubdate || "",
         authors: (doc.authors || []).map(a => a.name).slice(0, 3).join(", "),
@@ -864,7 +864,7 @@ async function searchNCBISequential(query) {
             const doc = r[id];
             if (!doc) return null;
             return {
-              title: doc.title || "Untitled",
+              title: plainText(doc.title) || "Untitled",
               subtitle: `${doc.fulljournalname || doc.source || ""} - ${doc.pubdate || ""}`,
               url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`,
               watchName: query
@@ -923,7 +923,7 @@ async function searchNCBISequential(query) {
             if (!doc) return null;
             const sig = doc.clinical_significance?.description || doc.germline_classification?.description || "";
             return {
-              title: doc.title || doc.variation_set?.[0]?.variation_name || "Variant",
+              title: plainText(doc.title) || doc.variation_set?.[0]?.variation_name || "Variant",
               subtitle: sig ? `Clinical significance: ${sig}` : "",
               url: `https://www.ncbi.nlm.nih.gov/clinvar/variation/${id}/`,
               watchName: query

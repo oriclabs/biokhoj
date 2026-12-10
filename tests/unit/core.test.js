@@ -1292,3 +1292,24 @@ test('decodeXmlText — leaves unknown references and plain text alone', () => {
   assert.strictEqual(core.decodeXmlText('  two\n  lines  '), 'two lines');
   assert.strictEqual(core.decodeXmlText(undefined), '');
 });
+
+// Journal names as PubMed gives them
+test('journalTier — matches full PubMed names, ignoring case, "The" and "&"', () => {
+  assert.strictEqual(core.journalTier('Proceedings of the National Academy of Sciences of the United States of America'), 2);
+  assert.strictEqual(core.journalTier('Nature genetics'), 1);
+  assert.strictEqual(core.journalTier('The EMBO journal'), 2);
+  assert.strictEqual(core.journalTier('Genes & development'), 2);
+  assert.strictEqual(core.journalTier('PLoS ONE'), 3);
+});
+
+test('journalTier — a journal that only shares the start of a listed name is not listed', () => {
+  assert.strictEqual(core.journalTier('Nature plants'), 0);
+  assert.strictEqual(core.journalTier('Cell reports medicine'), 0);
+  assert.strictEqual(core.journalTier(''), 0);
+  assert.strictEqual(core.journalTier(undefined), 0);
+});
+
+test('computeSignalScore — a PNAS paper gets its journal points', () => {
+  const r = core.computeSignalScore({ title: 'x', journal: 'Proceedings of the National Academy of Sciences of the United States of America' }, []);
+  assert.strictEqual(r.breakdown.journal_tier, 10);
+});

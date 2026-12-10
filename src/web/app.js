@@ -33,6 +33,8 @@ let lastFailedOp = null;
 document.addEventListener('DOMContentLoaded', async () => {
   // Earlier versions could store a paper twice when two checks overlapped.
   try { await store.mergeDuplicatePapers(); } catch (err) { console.warn('Could not merge duplicate papers:', err); }
+  // Scores an earlier version stored wrongly are corrected.
+  try { await fixStoredScores(); } catch (err) { console.warn('Could not correct stored scores:', err); }
   registerServiceWorker();
   listenForInstallPrompt();
   await loadSettings();
@@ -483,7 +485,7 @@ function renderPaperCard(paper, isReadingList) {
   return `
     <div class="bg-surface-800 border border-slate-700/50 rounded-xl p-4 hover:border-slate-600 transition ${readOpacity} fade-in" data-pmid="${escapeHtml(paper.pmid)}">
       <div class="flex items-start gap-3">
-        <button class="signal-badge flex-shrink-0 ${signalClass} text-white text-xs font-bold px-2 py-1 rounded-lg cursor-pointer hover:opacity-80 transition" data-pmid="${escapeHtml(paper.pmid)}" title="Click for breakdown">
+        <button class="signal-badge flex-shrink-0 ${signalClass} text-white text-xs font-bold px-2 py-1 rounded-lg cursor-pointer hover:opacity-80 transition" data-pmid="${escapeHtml(paper.pmid)}" title="${escapeHtml(signalSummary(paper))}" aria-label="${escapeHtml(signalSummary(paper))}">
           ${score >= 80 ? '&#9733; ' : score < 50 ? '&#9888; ' : ''}${score}
         </button>
         <div class="flex-1 min-w-0">
@@ -603,20 +605,81 @@ async function handlePaperAction(pmid, action) {
   await renderSidebar();
 }
 
+/**
+ * A paper's signal score and its parts, from the shared core scorer. (The
+ * catch-up check once read a field the scorer does not return, so every
+ * paper it found scored 50.)
+ */
+function scorePaper(paper, watchlist) {
+  const result = window.BioKhojCore.computeSignalScore(paper, watchlist, {});
+  return { signalScore: Math.round(result.total), signalBreakdown: result.breakdown };
+}
+
+// The parts of a signal score, in the reader's terms, with the most each can add.
+const SIGNAL_PARTS = [
+  ['recency', 25, 'Published recently', 'Full points today, none after 30 days.'],
+  ['journal_tier', 15, 'Journal', 'Top-tier journals score 15, strong ones 10, others listed 5.'],
+  ['entity_match_count', 10, 'Mentions your watched topics', 'One topic 3, two 6, three or more 10.'],
+  ['co_mention_novelty', 20, 'Topics seen together for the first time', '10 for each new pair of your topics.'],
+  ['citation_velocity', 20, 'Cited quickly', 'From citations per month, when known.'],
+  ['author_reputation', 10, 'Established authors', 'From the authors\' h-index, when known.'],
+];
+
+/** The score a breakdown adds up to. */
+function breakdownTotal(bd) {
+  return Math.min(100, SIGNAL_PARTS.reduce((sum, [key]) => sum + (bd[key] || 0), 0));
+}
+
+/**
+ * Correct scores stored by earlier versions. The catch-up check stored 50
+ * beside the scorer's real breakdown; those get the breakdown's total.
+ * Papers stored with an older breakdown that does not match the scorer's
+ * parts are scored again. Papers with no breakdown are left as they are.
+ */
+async function fixStoredScores() {
+  const papers = await store.getAllPapers();
+  let watchlist = null;
+  for (const p of papers) {
+    const bd = p.signalBreakdown;
+    if (!bd || typeof bd !== 'object') continue;
+    if (hasCurrentBreakdown(bd)) {
+      const total = breakdownTotal(bd);
+      if (p.signalScore !== total) await store.updatePaper(p.id, { signalScore: total });
+    } else {
+      watchlist = watchlist || await store.getWatchlist();
+      await store.updatePaper(p.id, scorePaper(p, watchlist));
+    }
+  }
+}
+
+/** True if a stored breakdown came from the current scorer. */
+function hasCurrentBreakdown(bd) {
+  return !!bd && SIGNAL_PARTS.some(([key]) => typeof bd[key] === 'number');
+}
+
+/** One line for a screen reader or tooltip: the score and its main reasons. */
+function signalSummary(paper) {
+  const score = paper.signalScore || 0;
+  const bd = paper.signalBreakdown;
+  if (!hasCurrentBreakdown(bd)) return `Signal ${score} of 100`;
+  const reasons = SIGNAL_PARTS.filter(([key]) => bd[key] > 0).map(([, , label]) => label.toLowerCase());
+  return `Signal ${score} of 100${reasons.length ? ': ' + reasons.join(', ') : ''}. Show why.`;
+}
+
 async function showSignalBreakdown(pmid, anchorEl) {
   const paper = await store.getPaperByPmid(pmid);
-  if (!paper || !paper.signalBreakdown) return;
+  if (!paper || !hasCurrentBreakdown(paper.signalBreakdown)) return;
 
   const popover = document.getElementById('signal-popover');
   const content = document.getElementById('signal-popover-content');
 
+  // The rows are the scorer's own parts, so they add up to the total.
   const bd = paper.signalBreakdown;
   content.innerHTML = `
-    <div class="flex justify-between"><span class="text-slate-400">Entity relevance</span><span class="text-white font-medium">${bd.entityRelevance || 0}</span></div>
-    <div class="flex justify-between"><span class="text-slate-400">Journal tier</span><span class="text-white font-medium">${bd.journalTier || 0}</span></div>
-    <div class="flex justify-between"><span class="text-slate-400">Recency</span><span class="text-white font-medium">${bd.recency || 0}</span></div>
-    <div class="flex justify-between"><span class="text-slate-400">Novelty</span><span class="text-white font-medium">${bd.novelty || 0}</span></div>
-    <div class="flex justify-between pt-1 border-t border-slate-700 mt-1"><span class="text-slate-300 font-medium">Total</span><span class="text-saffron-400 font-bold">${paper.signalScore}</span></div>`;
+    <p class="text-slate-300 mb-2">How likely this paper is to matter to you, out of 100. Points come from:</p>
+    ${SIGNAL_PARTS.map(([key, max, label, how]) => `
+      <div class="flex justify-between gap-3" title="${escapeHtml(how)}"><span class="text-slate-400">${escapeHtml(label)}</span><span class="text-white font-medium whitespace-nowrap">${bd[key] || 0} <span class="text-slate-400 font-normal">of ${max}</span></span></div>`).join('')}
+    <div class="flex justify-between pt-1 border-t border-slate-700 mt-1"><span class="text-slate-300 font-medium">Signal</span><span class="text-saffron-400 font-bold">${paper.signalScore}</span></div>`;
 
   const rect = anchorEl.getBoundingClientRect();
   popover.style.top = `${rect.bottom + 8}px`;
@@ -1549,13 +1612,7 @@ async function runCatchUp() {
         if (papers && papers.length > 0) {
           const watchlist = await store.getWatchlist();
           for (const paper of papers) {
-            let signalScore = 50;
-            let signalBreakdown = { entityRelevance: 20, journalTier: 10, recency: 10, novelty: 10 };
-            if (window.BioKhojCore.computeSignalScore) {
-              const result = window.BioKhojCore.computeSignalScore(paper, watchlist, {});
-              signalScore = result.score || 50;
-              signalBreakdown = result.breakdown || signalBreakdown;
-            }
+            const { signalScore, signalBreakdown } = scorePaper(paper, watchlist);
             const stored = await store.addOrMergePaper({
               pmid: paper.pmid,
               title: paper.title,
@@ -1751,13 +1808,7 @@ async function runEntityCheck(entity) {
       for (const paper of allPapers) {
         const paperId = paper.pmid || paper.doi || null;
         if (!paperId) continue;
-        let signalScore = 50;
-        let signalBreakdown = { entityRelevance: 20, journalTier: 10, recency: 10, novelty: 10 };
-        if (window.BioKhojCore.computeSignalScore) {
-          const result = window.BioKhojCore.computeSignalScore(paper, watchlist, {});
-          signalScore = result.total || result.score || 50;
-          signalBreakdown = result.breakdown || signalBreakdown;
-        }
+        const { signalScore, signalBreakdown } = scorePaper(paper, watchlist);
         // Adds the paper, or, if another entity or an overlapping check found
         // it first, adds this entity to its matches.
         const stored = await store.addOrMergePaper({
