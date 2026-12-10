@@ -234,7 +234,7 @@ Point to: website/extension/biokhoj/chrome/
  PWA — BASIC NAVIGATION
 ================================================================
 
-[ ] 129. Open https://lang.bio/biokhoj (or local)
+[ ] 129. Open https://biolang.dev/biokhoj/ (or local)
 [ ] 130. 6 tabs visible: Feed, Discover, Watchlist, Trends, Reading List, Settings
 [ ] 131. Desktop sidebar shows watchlist summary
 [ ] 132. Mobile: bottom nav shows 6 tabs

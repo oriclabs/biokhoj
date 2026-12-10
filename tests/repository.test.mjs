@@ -15,8 +15,74 @@ test("browser packages use the same product version", async () => {
 });
 
 test("browser packages contain every runtime entry point", async () => {
-  const files = ["background.js", "sidebar.html", "sidebar.js", "font-controls.js", "help.html", "icons/icon16.png", "icons/icon32.png", "icons/icon48.png", "icons/icon128.png"];
+  const files = ["background.js", "biokhoj-shared.js", "sidebar.html", "sidebar.js", "font-controls.js", "help.html", "icons/icon16.png", "icons/icon32.png", "icons/icon48.png", "icons/icon128.png"];
   await Promise.all(["chrome", "firefox", "edge"].flatMap(browser =>
     files.map(file => access(new URL(`../dist/extension/${browser}/${file}`, import.meta.url)))
   ));
+});
+
+const read = (rel) => readFile(new URL(`../${rel}`, import.meta.url), "utf8");
+
+async function listFiles(dir) {
+  const { readdir } = await import("node:fs/promises");
+  const out = [];
+  for (const entry of await readdir(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...await listFiles(rel));
+    else out.push(rel);
+  }
+  return out;
+}
+
+test("biokhoj-core.js has one source and every built copy matches it", async () => {
+  const sources = (await listFiles("src")).filter(f => f.endsWith("/biokhoj-core.js"));
+  assert.deepEqual(sources, ["src/web/js/biokhoj-core.js"]);
+  const source = await read(sources[0]);
+  for (const copy of (await listFiles("dist")).filter(f => f.endsWith("/biokhoj-core.js"))) {
+    assert.equal(await read(copy), source, `${copy} drifted from ${sources[0]}`);
+  }
+});
+
+test("manifests name Oric Labs as author, carry no email, and link biolang.dev", async () => {
+  for (const browser of ["chrome", "firefox", "edge"]) {
+    const text = await read(`dist/extension/${browser}/manifest.json`);
+    const manifest = JSON.parse(text);
+    assert.equal(manifest.author, "Oric Labs", browser);
+    // Firefox's add-on id has an email-like form by design; everything else must not
+    const { browser_specific_settings, ...rest } = manifest;
+    assert.doesNotMatch(JSON.stringify(rest), /[\w.+-]+@[\w-]+\.[\w.]+/, `${browser} manifest has an email address`);
+    assert.equal(manifest.homepage_url, "https://biolang.dev/biokhoj/");
+  }
+});
+
+test("no build output links to the old lang.bio domain", async () => {
+  for (const file of (await listFiles("dist")).filter(f => /\.(html|js|json|webmanifest)$/.test(f))) {
+    assert.doesNotMatch(await read(file), /https?:\/\/(www\.)?lang\.bio\b/, file);
+  }
+});
+
+test("extension help screenshots are WebP and all present", async () => {
+  for (const browser of ["chrome", "firefox", "edge"]) {
+    const files = await listFiles(`dist/extension/${browser}`);
+    assert.ok(!files.some(f => f.includes("/screenshots/") && f.endsWith(".png")), `${browser} still ships PNG screenshots`);
+    const help = await read(`dist/extension/${browser}/help.html`);
+    const images = [...help.matchAll(/<img src="([^"]+)"/g)].map(m => m[1]);
+    assert.ok(images.length > 0);
+    for (const src of images) {
+      assert.match(src, /\.webp$/);
+      await access(new URL(`../dist/extension/${browser}/${src}`, import.meta.url));
+    }
+  }
+});
+
+test("the shared helper script loads before the code that uses it", async () => {
+  const sidebar = await read("dist/extension/chrome/sidebar.html");
+  assert.ok(sidebar.indexOf('src="biokhoj-shared.js"') !== -1);
+  assert.ok(sidebar.indexOf('src="biokhoj-shared.js"') < sidebar.indexOf('src="sidebar.js"'));
+  const firefox = JSON.parse(await read("dist/extension/firefox/manifest.json"));
+  assert.deepEqual(firefox.background.scripts, ["biokhoj-shared.js", "background.js"]);
+  assert.match(await read("dist/extension/chrome/background.js"), /importScripts\("biokhoj-shared\.js"\)/);
+  for (const browser of ["chrome", "firefox", "edge"]) {
+    await access(new URL(`../dist/extension/${browser}/biokhoj-shared.js`, import.meta.url));
+  }
 });

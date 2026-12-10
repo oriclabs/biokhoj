@@ -235,7 +235,7 @@ No server — sync via export/import:
 - Export reading list as JSON
 
 ### Automatic sync (future v2)
-- Option 1: Shared IndexedDB via same origin (lang.bio) — works if both use the PWA
+- Option 1: Shared IndexedDB via same origin (biolang.dev) — works if both use the PWA
 - Option 2: Chrome storage sync (`chrome.storage.sync`) — extension only, 100KB limit
 - Option 3: URL-encoded watchlist share link
 
@@ -318,4 +318,4 @@ website/biokhoj/
 └── help.html           # Add mobile-specific sections
 ```
 
-WASM loaded from `/wasm/bl_wasm.js` (already deployed on lang.bio).
+WASM loaded from `/wasm/bl_wasm.js` (already deployed on biolang.dev).

@@ -200,7 +200,7 @@
     clinvar: /^(RCV|VCV)\d{6,}$/i,
 
     // Drugs: often lowercase or mixed case, may contain hyphens
-    drug: /^[a-z][a-z0-9-]{2,30}(ab|ib|mab|nib|lib|zole|pine|pril|vir|stat|olol|tide|zumab|ximab|lizumab)?$/i,
+    drug: /^[a-z][a-z0-9-]{2,30}(ab|ib|mab|nib|lib|zole|pine|pril|vir|stat|olol|glutide|reotide|natide|zumab|ximab|lizumab)?$/i,
 
     // Species: binomial nomenclature (Genus species)
     species: /^[A-Z][a-z]+ [a-z]+$/,
@@ -519,6 +519,62 @@
   // bioRxiv API Wrapper
   // ════════════════════════════════════════════════════════════════════
 
+  // bioRxiv has no keyword search, so a check downloads the date window and
+  // filters it here. The download is kept for a few minutes so a check over
+  // many entities fetches the window once, not once per entity.
+  const BIORXIV_MAX_PAGES = 10;
+  const BIORXIV_PARALLEL = 5; // pages fetched at once; one page can take 20 s
+  const BIORXIV_WINDOW_TTL = 10 * 60 * 1000;
+  let _biorxivWindow = null; // { key, at, promise }
+
+  /**
+   * Download every record in a bioRxiv date window. The details API pages by
+   * cursor (about 30 records a page, oldest first) and gives the window size
+   * in messages[0].total. Past the page cap, the newest pages are kept.
+   * Pages skip the NCBI queue: they are slow, and queued they held up PubMed.
+   * @private
+   * @param {string} startStr - YYYY-MM-DD
+   * @param {string} endStr - YYYY-MM-DD
+   * @returns {Promise<Array>} raw bioRxiv records, oldest first
+   */
+  function _fetchBioRxivWindow(startStr, endStr) {
+    const key = startStr + "/" + endStr;
+    if (_biorxivWindow && _biorxivWindow.key === key &&
+        Date.now() - _biorxivWindow.at < BIORXIV_WINDOW_TTL) {
+      return _biorxivWindow.promise;
+    }
+    const base = `${BIORXIV_BASE}/details/biorxiv/${startStr}/${endStr}`;
+    const getPage = async (cursor) => {
+      // bioRxiv content API: /details/{server}/{start}/{end}/{cursor}/{format}
+      const resp = await _rateFetch(`${base}/${cursor}/json`);
+      return resp.json();
+    };
+    const promise = (async () => {
+      const first = await getPage(0);
+      const records = [...(first.collection || [])];
+      const pageSize = records.length;
+      const total = Number(first.messages && first.messages[0] && first.messages[0].total) || 0;
+      if (pageSize === 0) return records;
+      const cursors = [];
+      for (let c = pageSize; c < total; c += pageSize) cursors.push(c);
+      const wanted = cursors.slice(-(BIORXIV_MAX_PAGES - 1));
+      for (let i = 0; i < wanted.length; i += BIORXIV_PARALLEL) {
+        const pages = await Promise.allSettled(wanted.slice(i, i + BIORXIV_PARALLEL).map(getPage));
+        // A failed page is skipped; the rest are kept in order
+        for (const page of pages) {
+          if (page.status === "fulfilled") records.push(...(page.value.collection || []));
+        }
+      }
+      return records;
+    })();
+    _biorxivWindow = { key, at: Date.now(), promise };
+    // A failed download must not be reused
+    promise.catch(() => {
+      if (_biorxivWindow && _biorxivWindow.promise === promise) _biorxivWindow = null;
+    });
+    return promise;
+  }
+
   /**
    * Search bioRxiv/medRxiv for recent preprints.
    * The bioRxiv API uses date ranges rather than keyword search,
@@ -530,25 +586,16 @@
    */
   async function searchBioRxiv(query, maxResults = 20, days = 30) {
     try {
-      const papers = await enqueueApiCall(async () => {
-        const now = new Date();
-        const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-        const startStr = _formatDate(start);
-        const endStr = _formatDate(now);
+      const now = new Date();
+      const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+      const papers = await _fetchBioRxivWindow(_formatDate(start), _formatDate(now));
 
-        // bioRxiv content API: /details/{server}/{start}/{end}/{cursor}
-        const url = `${BIORXIV_BASE}/details/biorxiv/${startStr}/${endStr}/0/json`;
-        const resp = await _rateFetch(url);
-        const data = await resp.json();
-        return (data.collection || []);
-      });
-
-      // Filter by query terms (title + abstract)
+      // Filter by query terms (title + abstract), newest first
       const queryTerms = query.toLowerCase().split(/\s+/).filter(t => t.length > 2);
       const filtered = papers.filter(p => {
         const text = ((p.title || "") + " " + (p.abstract || "")).toLowerCase();
         return queryTerms.some(term => text.includes(term));
-      });
+      }).reverse();
 
       // Convert to standard format and limit results
       return filtered.slice(0, maxResults).map(p => ({
@@ -837,6 +884,35 @@
   }
 
   // ════════════════════════════════════════════════════════════════════
+  // HTML safety
+  // ════════════════════════════════════════════════════════════════════
+
+  /**
+   * Escape text for HTML content and for quoted attribute values.
+   * @param {*} str
+   * @returns {string}
+   */
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /**
+   * Links built from API, stored or imported data may only be http(s).
+   * Anything else (javascript:, data:, "#") gives "" so callers render no link.
+   * @param {*} url
+   * @returns {string}
+   */
+  function safeHttpUrl(url) {
+    const s = String(url == null ? "" : url).trim();
+    return /^https?:\/\//i.test(s) ? s : "";
+  }
+
+  // ════════════════════════════════════════════════════════════════════
   // Entity Auto-Classification
   // ════════════════════════════════════════════════════════════════════
 
@@ -903,8 +979,10 @@
 
     // Drug names (check before gene to avoid misclassifying drug names)
     if (ENTITY_PATTERNS.drug.test(trimmed) && trimmed.length > 4) {
-      // Only classify as drug if it ends with a known drug suffix
-      const drugSuffixes = /(?:ab|ib|mab|nib|lib|zole|pine|pril|vir|stat|olol|tide|zumab|ximab|lizumab)$/i;
+      // Only classify as drug if it ends with a known drug suffix. Peptide drugs
+      // use -glutide/-reotide/-natide; a bare "tide" also matched peptide and
+      // nucleotide.
+      const drugSuffixes = /(?:ab|ib|mab|nib|lib|zole|pine|pril|vir|stat|olol|glutide|reotide|natide|zumab|ximab|lizumab)$/i;
       if (drugSuffixes.test(trimmed)) {
         return { type: "drug", id: trimmed.toLowerCase() };
       }
@@ -1621,6 +1699,10 @@
 
     // Signal scoring
     computeSignalScore,
+
+    // HTML safety
+    escapeHtml,
+    safeHttpUrl,
 
     // Entity classification and expansion
     classifyEntity,

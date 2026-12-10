@@ -12,7 +12,7 @@
 
 | Component | Purpose |
 |---|---|
-| **PWA** (`lang.bio/biokhoj`) | Standalone app — dashboard, feed, trends, reading list |
+| **PWA** (`biolang.dev/biokhoj`) | Standalone app — dashboard, feed, trends, reading list |
 | **Extension** (Chrome sidebar) | Quick watch from BioGist, page relevance, alerts |
 | **Shared core** (`biokhoj-core.js`) | Watchlist logic, PubMed/bioRxiv API, storage schema |
 
