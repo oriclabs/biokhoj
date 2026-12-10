@@ -38,6 +38,13 @@ function createMockDexie() {
     };
   };
 
+  // Dexie runs the last argument as the transaction body. The mock runs it
+  // directly: it cannot show the transaction is atomic (the browser tests,
+  // on real IndexedDB, do that), only that the logic inside it is right.
+  MockDexie.prototype.transaction = async function (...args) {
+    return args[args.length - 1]();
+  };
+
   // Proxy table access: db.watchlist, db.papers, etc.
   MockDexie.prototype._getTable = function (name) {
     if (!this._tables[name]) this._tables[name] = new MockTable(name);
@@ -449,4 +456,46 @@ test('clearAll — empties all tables', async () => {
   assert.strictEqual(watchlist.length, 0);
   assert.strictEqual(papers.length, 0);
   assert.strictEqual(setting, null);
+});
+
+// ══════════════════════════════════════════════════════════════════════
+// Papers found by more than one entity, and duplicates from older versions
+// ══════════════════════════════════════════════════════════════════════
+
+test('addOrMergePaper — adds a paper it has not seen', async () => {
+  const r = await storage.addOrMergePaper({ pmid: 'merge-001', title: 'A', matchedEntities: ['TP53'] });
+  assert.deepStrictEqual({ ...r, matchedEntities: [...r.matchedEntities] }, { added: true, matchedEntities: ['TP53'] });
+  assert.strictEqual((await storage.getPaperByPmid('merge-001')).saved, false);
+});
+
+test('addOrMergePaper — a second entity joins the stored paper instead of a copy', async () => {
+  const r = await storage.addOrMergePaper({ pmid: 'merge-001', title: 'A', matchedEntities: ['BRCA1'] });
+  assert.strictEqual(r.added, false);
+  assert.deepStrictEqual([...r.matchedEntities], ['TP53', 'BRCA1']);
+  const all = (await storage.getAllPapers()).filter(p => p.pmid === 'merge-001');
+  assert.strictEqual(all.length, 1);
+  assert.deepStrictEqual([...all[0].matchedEntities], ['TP53', 'BRCA1']);
+});
+
+test('addOrMergePaper — the same entity again changes nothing', async () => {
+  const r = await storage.addOrMergePaper({ pmid: 'merge-001', title: 'A', matchedEntities: ['TP53'] });
+  assert.strictEqual(r.added, false);
+  assert.deepStrictEqual([...r.matchedEntities], ['TP53', 'BRCA1']);
+});
+
+test('mergeDuplicatePapers — keeps one record per paper, with everything the copies had', async () => {
+  const db = storage.getDB();
+  await db.papers.add({ pmid: 'dup-001', title: 'D', matchedEntities: ['TP53'], saved: false, starred: true, read: false, notes: '', paperTags: ['a'] });
+  await db.papers.add({ pmid: 'dup-001', title: 'D', matchedEntities: ['BRCA1'], saved: true, savedAt: 5, starred: false, read: true, notes: 'check fig 2', paperTags: ['b'] });
+  await db.papers.add({ pmid: 'dup-001', title: 'D', matchedEntities: ['TP53'], saved: false, starred: false, read: false, notes: '', paperTags: [] });
+
+  const removed = await storage.mergeDuplicatePapers();
+  assert.strictEqual(removed, 2);
+  const left = (await storage.getAllPapers()).filter(p => p.pmid === 'dup-001');
+  assert.strictEqual(left.length, 1);
+  const p = left[0];
+  assert.deepStrictEqual([...p.matchedEntities], ['TP53', 'BRCA1']);
+  assert.deepStrictEqual([...p.paperTags], ['a', 'b']);
+  assert.deepStrictEqual([p.saved, p.starred, p.read, p.savedAt, p.notes], [true, true, true, 5, 'check fig 2']);
+  assert.strictEqual(await storage.mergeDuplicatePapers(), 0);
 });

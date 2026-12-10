@@ -152,6 +152,66 @@
     return getDB().papers.add(record);
   }
 
+  /**
+   * Store a paper found for a watched entity. If a paper with the same id is
+   * already stored (found for another entity, or by a check running at the
+   * same time), its matchedEntities gain the new ones instead of a second
+   * record being added. One read-write transaction, so two checks cannot
+   * both add the same paper.
+   * @returns {Promise<{added: boolean, matchedEntities: string[]}>}
+   */
+  async function addOrMergePaper(paper) {
+    const d = getDB();
+    return d.transaction('rw', d.papers, async () => {
+      const existing = await d.papers.where('pmid').equals(paper.pmid).first();
+      if (!existing) {
+        await addPaper(paper);
+        return { added: true, matchedEntities: paper.matchedEntities || [] };
+      }
+      const before = existing.matchedEntities || [];
+      const extra = (paper.matchedEntities || []).filter(e => !before.includes(e));
+      if (extra.length === 0) return { added: false, matchedEntities: before };
+      const merged = [...before, ...extra];
+      await d.papers.update(existing.id, { matchedEntities: merged });
+      return { added: false, matchedEntities: merged };
+    });
+  }
+
+  /**
+   * Merge papers stored more than once under the same id (earlier versions
+   * could add a paper twice when two checks overlapped). The first record is
+   * kept; it gains the others' entities, tags and notes, and stays saved,
+   * starred or read if any copy was.
+   * @returns {Promise<number>} how many duplicate records were removed
+   */
+  async function mergeDuplicatePapers() {
+    const d = getDB();
+    return d.transaction('rw', d.papers, async () => {
+      const all = (await d.papers.toArray()).sort((a, b) => a.id - b.id);
+      const first = new Map();
+      let removed = 0;
+      for (const p of all) {
+        if (!p.pmid) continue;
+        const keep = first.get(p.pmid);
+        if (!keep) { first.set(p.pmid, p); continue; }
+        const changes = {
+          matchedEntities: [...new Set([...(keep.matchedEntities || []), ...(p.matchedEntities || [])])],
+          paperTags: [...new Set([...(keep.paperTags || []), ...(p.paperTags || [])])],
+          saved: !!(keep.saved || p.saved),
+          starred: !!(keep.starred || p.starred),
+          read: !!(keep.read || p.read),
+          savedAt: keep.savedAt || p.savedAt || null,
+          notes: keep.notes || p.notes || ''
+        };
+        Object.assign(keep, changes);
+        await d.papers.update(keep.id, changes);
+        await d.papers.delete(p.id);
+        removed++;
+      }
+      return removed;
+    });
+  }
+
   async function updatePaper(id, changes) {
     return getDB().papers.update(id, changes);
   }
@@ -352,6 +412,8 @@
     getUnreadPapersForEntity,
     getSavedPapers,
     addPaper,
+    addOrMergePaper,
+    mergeDuplicatePapers,
     updatePaper,
     bulkAddPapers,
 

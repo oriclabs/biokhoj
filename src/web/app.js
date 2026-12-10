@@ -31,6 +31,8 @@ let lastFailedOp = null;
 // ---------------------------------------------------------------------------
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // Earlier versions could store a paper twice when two checks overlapped.
+  try { await store.mergeDuplicatePapers(); } catch (err) { console.warn('Could not merge duplicate papers:', err); }
   registerServiceWorker();
   listenForInstallPrompt();
   await loadSettings();
@@ -157,6 +159,12 @@ window.switchTab = function (tab) {
     activeMobile.classList.remove('text-slate-500');
   }
 
+  // Say which tab is open to screen readers, not only by colour.
+  document.querySelectorAll('.tab-btn, .mobile-tab-btn').forEach((b) => {
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+
   renderCurrentTab();
 };
 
@@ -256,7 +264,7 @@ async function renderSidebar() {
           <span class="text-sm text-slate-300 truncate">${escapeHtml(entity.term)}</span>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
-          ${newCount > 0 ? `<span class="text-[10px] font-bold text-saffron-400 bg-saffron-400/10 px-1.5 py-0.5 rounded-full">${newCount}</span>` : '<span class="text-[10px] text-slate-600">—</span>'}
+          ${newCount > 0 ? `<span class="text-[11px] font-bold text-saffron-400 bg-saffron-400/10 px-1.5 py-0.5 rounded-full">${newCount}</span>` : '<span class="text-[11px] text-slate-600">—</span>'}
         </div>
       </div>`;
   }
@@ -288,7 +296,12 @@ async function renderFeed() {
     loadingState.classList.add('hidden');
     // Show different message based on watchlist state
     const wlCount = await store.getWatchlistCount();
-    if (wlCount > 0) {
+    if (wlCount > 0 && checkInProgress()) {
+      emptyState.innerHTML = `
+        <div class="text-5xl mb-4" aria-hidden="true">&#128225;</div>
+        <h3 class="text-lg font-semibold text-white mb-2">Checking PubMed&hellip;</h3>
+        <p class="text-sm text-slate-400 max-w-md mx-auto mb-6" role="status">Searching for papers on the ${wlCount} ${wlCount === 1 ? 'entity' : 'entities'} you watch. They will appear here as they are found.</p>`;
+    } else if (wlCount > 0) {
       emptyState.innerHTML = `
         <div class="text-5xl mb-4">&#128225;</div>
         <h3 class="text-lg font-semibold text-white mb-2">No papers yet</h3>
@@ -354,6 +367,17 @@ async function renderFeed() {
   if (muteThreshold > 0) activeFilters.push('score \u2265' + muteThreshold);
   const filterNote = activeFilters.length > 0 ? ' (' + activeFilters.join(', ') + ')' : '';
   subtitle.textContent = `${papers.length} paper${papers.length !== 1 ? 's' : ''} matching your watchlist${filterNote}`;
+
+  if (papers.length === 0) {
+    // Papers are stored, but the search box or filters hide all of them.
+    container.innerHTML = `
+      <div class="text-center py-12" id="feed-filtered-empty">
+        <h3 class="text-base font-semibold text-white mb-2">No papers match</h3>
+        <p class="text-sm text-slate-400 mb-4">${filterNote || searchTerm ? 'The search or filters hide every paper in your feed.' : ''}</p>
+        <button type="button" onclick="clearFeedFilters()" class="px-4 py-2 bg-saffron-400 text-surface-900 rounded-lg text-sm font-semibold hover:bg-saffron-300 transition">Show all papers</button>
+      </div>`;
+    return;
+  }
 
   container.innerHTML = papers.map((p) => renderPaperCard(p, false)).join('');
   bindPaperActions();
@@ -441,7 +465,7 @@ function renderPaperCard(paper, isReadingList) {
 
   const citationBadge = isReadingList ? getCitationBadgeHtml(paper.pmid) : '';
   const backlogBadge = (paper.backlog && !paper.backlogDismissed)
-    ? '<span class="inline-flex items-center text-[10px] text-blue-400 bg-blue-400/10 px-1.5 py-0.5 rounded-full font-medium ml-2">backlog</span>'
+    ? '<span class="inline-flex items-center text-[11px] text-blue-400 bg-blue-400/10 px-1.5 py-0.5 rounded-full font-medium ml-2">backlog</span>'
     : '';
 
   let notesSection = '';
@@ -473,18 +497,18 @@ function renderPaperCard(paper, isReadingList) {
             ${citationBadge}
             ${backlogBadge}
           </div>
-          <p class="text-xs text-slate-500 leading-relaxed mb-2 abstract-preview" data-pmid="${escapeHtml(paper.pmid)}">${escapeHtml(abstractPreview)}${hasFullAbstract ? ' <span class="text-saffron-400/70 cursor-pointer hover:text-saffron-400 abstract-expand-btn">more</span>' : ''}</p>
-          <p class="text-xs text-slate-400 leading-relaxed mb-2 hidden abstract-full" data-pmid="${escapeHtml(paper.pmid)}">${escapeHtml(fullAbstract)} <span class="text-saffron-400/70 cursor-pointer hover:text-saffron-400 abstract-collapse-btn">less</span></p>
+          <p class="text-xs text-slate-500 leading-relaxed mb-2 abstract-preview" data-pmid="${escapeHtml(paper.pmid)}">${escapeHtml(abstractPreview)}${hasFullAbstract ? ' <button type="button" aria-expanded="false" class="text-saffron-400/70 hover:text-saffron-400 abstract-expand-btn">more</button>' : ''}</p>
+          <p class="text-xs text-slate-400 leading-relaxed mb-2 hidden abstract-full" data-pmid="${escapeHtml(paper.pmid)}">${escapeHtml(fullAbstract)} <button type="button" aria-expanded="true" class="text-saffron-400/70 hover:text-saffron-400 abstract-collapse-btn">less</button></p>
           <div class="flex items-center justify-between">
             <div class="flex flex-wrap gap-1.5">${entityChips}</div>
             <div class="flex items-center gap-1 flex-shrink-0 ml-2">
-              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="read" data-pmid="${escapeHtml(paper.pmid)}" title="${paper.read ? 'Mark unread' : 'Mark read'}">
+              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="read" data-pmid="${escapeHtml(paper.pmid)}" aria-pressed="${!!paper.read}" title="${paper.read ? 'Mark unread' : 'Mark read'}">
                 <svg class="w-4 h-4 ${paper.read ? 'text-green-400' : 'text-slate-600'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
               </button>
-              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="star" data-pmid="${escapeHtml(paper.pmid)}" title="Star">
+              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="star" data-pmid="${escapeHtml(paper.pmid)}" aria-pressed="${!!paper.starred}" title="Star">
                 <svg class="w-4 h-4 ${starFill}" fill="${paper.starred ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
               </button>
-              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="save" data-pmid="${escapeHtml(paper.pmid)}" title="${paper.saved ? 'Remove from reading list' : 'Save to reading list'}">
+              <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="save" data-pmid="${escapeHtml(paper.pmid)}" aria-pressed="${!!paper.saved}" title="${paper.saved ? 'Remove from reading list' : 'Save to reading list'}">
                 <svg class="w-4 h-4 ${saveFill}" fill="${paper.saved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
               </button>
               <button class="paper-action p-1.5 rounded hover:bg-surface-700 transition" data-action="cite" data-pmid="${escapeHtml(paper.pmid)}" title="Copy citation">
@@ -733,6 +757,14 @@ async function addEntity() {
   const term = input.value.trim();
   if (!term) return;
 
+  // The watchlist holds each term once, whatever its capitalisation.
+  const already = await store.getWatchlistByTerm(term);
+  if (already) {
+    showToast(`${already.term} is already on your watchlist.`);
+    input.select();
+    return;
+  }
+
   let type = 'topic';
   if (window.BioKhojCore && window.BioKhojCore.classifyEntity) {
     const result = window.BioKhojCore.classifyEntity(term);
@@ -763,17 +795,13 @@ async function addEntity() {
   await renderWatchlist();
   await renderSidebar();
 
-  // Auto-fetch papers for the newly added entity
-  const allPapers = await store.getAllPapers();
-  if (allPapers.length === 0) {
-    // First entity added and no papers yet — fetch immediately
-    showToast(`Checking PubMed for ${term}...`);
-    const entity = await store.getWatchlistByTerm(term);
-    if (entity) {
-      await checkPapersForEntity(entity);
-      await renderSidebar();
-      if (currentTab === 'feed') await renderFeed();
-    }
+  // Look for the new entity's papers now, not at the next scheduled check.
+  showToast(`Checking PubMed for ${term}...`);
+  const entity = await store.getWatchlistByTerm(term);
+  if (entity) {
+    await checkPapersForEntity(entity);
+    await renderSidebar();
+    if (currentTab === 'feed') await renderFeed();
   }
 }
 
@@ -1206,6 +1234,7 @@ async function loadSettings() {
 
 function applyTheme() {
   store.getSetting('theme').then((theme) => {
+    try { localStorage.setItem('biokhoj-theme', theme === 'light' ? 'light' : 'dark'); } catch (_) { /* private mode */ }
     if (theme === 'light') {
       document.documentElement.classList.remove('dark');
     } else {
@@ -1518,54 +1547,33 @@ async function runCatchUp() {
         });
 
         if (papers && papers.length > 0) {
+          const watchlist = await store.getWatchlist();
           for (const paper of papers) {
-            const existing = await store.getPaperByPmid(paper.pmid);
-            if (!existing) {
-              let signalScore = 50;
-              let signalBreakdown = { entityRelevance: 20, journalTier: 10, recency: 10, novelty: 10 };
-
-              if (window.BioKhojCore.computeSignalScore) {
-                const watchlist = await store.getWatchlist();
-                const tiers = await store.getSetting('journalTiers');
-                const result = window.BioKhojCore.computeSignalScore(paper, watchlist, {});
-                signalScore = result.score || 50;
-                signalBreakdown = result.breakdown || signalBreakdown;
-              }
-
-              await store.addPaper({
-                pmid: paper.pmid,
-                title: paper.title,
-                authors: typeof paper.authors === 'string'
-                  ? paper.authors.split(', ')
-                  : (paper.authors || []),
-                journal: paper.journal || '',
-                date: paper.date || '',
-                abstract: paper.abstract || '',
-                matchedEntities: paper.matchedEntities || [entity.term],
-                signalScore,
-                signalBreakdown,
-                backlog: true,
-                backlogDismissed: false,
-                backlogWindow: `${win.minDate} - ${win.maxDate}`
-              });
-
-              totalFound++;
+            let signalScore = 50;
+            let signalBreakdown = { entityRelevance: 20, journalTier: 10, recency: 10, novelty: 10 };
+            if (window.BioKhojCore.computeSignalScore) {
+              const result = window.BioKhojCore.computeSignalScore(paper, watchlist, {});
+              signalScore = result.score || 50;
+              signalBreakdown = result.breakdown || signalBreakdown;
             }
-          }
-
-          // Detect co-mentions in backlog papers too
-          for (const paper of papers) {
-            if (paper.matchedEntities && paper.matchedEntities.length >= 2) {
-              const ents = paper.matchedEntities;
-              for (let i = 0; i < ents.length; i++) {
-                for (let j = i + 1; j < ents.length; j++) {
-                  const existing = await store.findCoMention(ents[i], ents[j]);
-                  if (!existing) {
-                    await store.addCoMention(ents[i], ents[j], paper.pmid);
-                  }
-                }
-              }
-            }
+            const stored = await store.addOrMergePaper({
+              pmid: paper.pmid,
+              title: paper.title,
+              authors: typeof paper.authors === 'string'
+                ? paper.authors.split(', ')
+                : (paper.authors || []),
+              journal: paper.journal || '',
+              date: paper.date || '',
+              abstract: paper.abstract || '',
+              matchedEntities: paper.matchedEntities || [entity.term],
+              signalScore,
+              signalBreakdown,
+              backlog: true,
+              backlogDismissed: false,
+              backlogWindow: `${win.minDate} - ${win.maxDate}`
+            });
+            if (stored.added) totalFound++;
+            await recordCoMentions(stored.matchedEntities, paper.pmid);
           }
         }
 
@@ -1691,7 +1699,36 @@ async function checkStalePapers() {
   if (currentTab === 'feed') await renderFeed();
 }
 
-async function checkPapersForEntity(entity) {
+// Each entity's running check, so a second request (adding an entity, the
+// refresh button, a retry) joins it instead of searching again alongside it.
+const checksInFlight = new Map();
+
+function checkPapersForEntity(entity) {
+  const key = entity.id ?? entity.term;
+  if (checksInFlight.has(key)) return checksInFlight.get(key);
+  const run = runEntityCheck(entity).finally(() => checksInFlight.delete(key));
+  checksInFlight.set(key, run);
+  if (currentTab === 'feed') renderFeed();
+  return run;
+}
+
+/** True while any watched entity is being checked. */
+function checkInProgress() {
+  return checksInFlight.size > 0;
+}
+
+/** Note each pair of entities that share a paper, once per pair. */
+async function recordCoMentions(entities, paperId) {
+  for (let i = 0; i < entities.length; i++) {
+    for (let j = i + 1; j < entities.length; j++) {
+      const [a, b] = [entities[i], entities[j]];
+      if (await store.findCoMention(a, b) || await store.findCoMention(b, a)) continue;
+      await store.addCoMention(a, b, paperId);
+    }
+  }
+}
+
+async function runEntityCheck(entity) {
   if (!window.BioKhojCore) return;
 
   try {
@@ -1710,50 +1747,35 @@ async function checkPapersForEntity(entity) {
       : [...pubmedPapers, ...biorxivPapers];
 
     if (allPapers.length > 0) {
+      const watchlist = await store.getWatchlist();
       for (const paper of allPapers) {
         const paperId = paper.pmid || paper.doi || null;
         if (!paperId) continue;
-        const existing = await store.getPaperByPmid(paperId);
-        if (!existing) {
-          let signalScore = 50;
-          let signalBreakdown = { entityRelevance: 20, journalTier: 10, recency: 10, novelty: 10 };
-
-          if (window.BioKhojCore.computeSignalScore) {
-            const watchlist = await store.getWatchlist();
-            const result = window.BioKhojCore.computeSignalScore(paper, watchlist, {});
-            signalScore = result.total || result.score || 50;
-            signalBreakdown = result.breakdown || signalBreakdown;
-          }
-
-          await store.addPaper({
-            pmid: paperId,
-            doi: paper.doi || '',
-            title: paper.title,
-            authors: typeof paper.authors === 'string'
-              ? paper.authors.split(', ')
-              : (paper.authors || []),
-            journal: paper.journal || '',
-            date: paper.date || '',
-            abstract: paper.abstract || '',
-            matchedEntities: paper.matchedEntities || [entity.term],
-            signalScore,
-            signalBreakdown,
-            source: paper.source || 'pubmed'
-          });
-
-          // Check for co-mentions
-          if (paper.matchedEntities && paper.matchedEntities.length >= 2) {
-            const ents = paper.matchedEntities;
-            for (let i = 0; i < ents.length; i++) {
-              for (let j = i + 1; j < ents.length; j++) {
-                const existing = await store.findCoMention(ents[i], ents[j]);
-                if (!existing) {
-                  await store.addCoMention(ents[i], ents[j], paperId);
-                }
-              }
-            }
-          }
+        let signalScore = 50;
+        let signalBreakdown = { entityRelevance: 20, journalTier: 10, recency: 10, novelty: 10 };
+        if (window.BioKhojCore.computeSignalScore) {
+          const result = window.BioKhojCore.computeSignalScore(paper, watchlist, {});
+          signalScore = result.total || result.score || 50;
+          signalBreakdown = result.breakdown || signalBreakdown;
         }
+        // Adds the paper, or, if another entity or an overlapping check found
+        // it first, adds this entity to its matches.
+        const stored = await store.addOrMergePaper({
+          pmid: paperId,
+          doi: paper.doi || '',
+          title: paper.title,
+          authors: typeof paper.authors === 'string'
+            ? paper.authors.split(', ')
+            : (paper.authors || []),
+          journal: paper.journal || '',
+          date: paper.date || '',
+          abstract: paper.abstract || '',
+          matchedEntities: paper.matchedEntities || [entity.term],
+          signalScore,
+          signalBreakdown,
+          source: paper.source || 'pubmed'
+        });
+        await recordCoMentions(stored.matchedEntities, paperId);
       }
     }
 
@@ -1767,7 +1789,14 @@ async function checkPapersForEntity(entity) {
   }
 }
 
-window.triggerManualCheck = async function () {
+let manualCheck = null;
+window.triggerManualCheck = function () {
+  // A second press while checking joins the running check.
+  if (!manualCheck) manualCheck = runManualCheck().finally(() => { manualCheck = null; });
+  return manualCheck;
+};
+
+async function runManualCheck() {
   const refreshBtn = document.getElementById('sidebar-refresh-btn');
   if (refreshBtn) refreshBtn.classList.add('animate-spin');
 
@@ -1786,7 +1815,7 @@ window.triggerManualCheck = async function () {
 
   await renderSidebar();
   await renderCurrentTab();
-};
+}
 
 window.closeModal = function (id) {
   document.getElementById(id).classList.add('hidden');
@@ -1802,7 +1831,8 @@ function bindGlobalSearch() {
   input.addEventListener('input', () => {
     clearTimeout(timeout);
     timeout = setTimeout(() => {
-      if (currentTab === 'feed') renderFeed();
+      // The search box filters the feed, so typing elsewhere opens the feed.
+      if (currentTab === 'feed') renderFeed(); else switchTab('feed');
     }, 300);
   });
 }
@@ -2032,7 +2062,7 @@ async function renderJournalClubCard() {
           <span class="text-lg">\uD83C\uDFC6</span>
           <span class="text-sm font-semibold text-saffron-400">Journal Club Pick</span>
         </div>
-        <span class="text-[10px] text-slate-500">Pick ${journalClubIndex + 1} of ${candidates.length}</span>
+        <span class="text-[11px] text-slate-500">Pick ${journalClubIndex + 1} of ${candidates.length}</span>
       </div>
       <h3 class="text-sm font-semibold text-white leading-snug mb-1">${escapeHtml(paper.title)}</h3>
       <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-2">
@@ -2112,8 +2142,8 @@ async function renderCollaborators() {
         </div>
         <span class="text-xs text-slate-400 flex-shrink-0">${author.count} paper${author.count !== 1 ? 's' : ''}</span>
         <div class="flex gap-1 flex-shrink-0">
-          <button class="collab-watch-btn px-2 py-0.5 text-[10px] rounded ${isWatched ? 'bg-saffron-400/20 text-saffron-400' : 'bg-surface-700 text-slate-400 hover:text-saffron-400'} transition" data-author="${escapeHtml(author.name)}" ${isWatched ? 'disabled' : ''}>${isWatched ? 'Watching' : 'Watch'}</button>
-          <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(author.name + '[author]')}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 text-[10px] bg-surface-700 text-slate-400 rounded hover:text-blue-400 transition">PubMed</a>
+          <button class="collab-watch-btn px-2 py-0.5 text-[11px] rounded ${isWatched ? 'bg-saffron-400/20 text-saffron-400' : 'bg-surface-700 text-slate-400 hover:text-saffron-400'} transition" data-author="${escapeHtml(author.name)}" ${isWatched ? 'disabled' : ''}>${isWatched ? 'Watching' : 'Watch'}</button>
+          <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(author.name + '[author]')}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 text-[11px] bg-surface-700 text-slate-400 rounded hover:text-blue-400 transition">PubMed</a>
         </div>
       </div>`;
   });
@@ -2316,6 +2346,7 @@ function bindFeatureButtons() {
   const unreadFilterBtn = document.getElementById('feed-unread-filter-btn');
   if (unreadFilterBtn) unreadFilterBtn.addEventListener('click', () => {
     unreadFilterActive = !unreadFilterActive;
+    unreadFilterBtn.setAttribute('aria-pressed', String(unreadFilterActive));
     unreadFilterBtn.classList.toggle('border-saffron-400/50', unreadFilterActive);
     unreadFilterBtn.classList.toggle('text-saffron-400', unreadFilterActive);
     unreadFilterBtn.classList.toggle('bg-saffron-400/10', unreadFilterActive);
@@ -2328,6 +2359,7 @@ function bindFeatureButtons() {
   const highSignalBtn = document.getElementById('feed-highsignal-filter-btn');
   if (highSignalBtn) highSignalBtn.addEventListener('click', () => {
     highSignalFilterActive = !highSignalFilterActive;
+    highSignalBtn.setAttribute('aria-pressed', String(highSignalFilterActive));
     highSignalBtn.classList.toggle('border-purple-500/50', highSignalFilterActive);
     highSignalBtn.classList.toggle('text-purple-300', highSignalFilterActive);
     highSignalBtn.classList.toggle('bg-purple-500/10', highSignalFilterActive);
@@ -2369,6 +2401,7 @@ function bindFeatureButtons() {
   const comentionFilterBtn = document.getElementById('comention-filter-btn');
   if (comentionFilterBtn) comentionFilterBtn.addEventListener('click', () => {
     comentionFilterActive = !comentionFilterActive;
+    comentionFilterBtn.setAttribute('aria-pressed', String(comentionFilterActive));
     if (comentionFilterActive) {
       comentionFilterBtn.classList.add('border-purple-500/50', 'text-purple-300', 'bg-purple-500/10');
       comentionFilterBtn.classList.remove('border-slate-700', 'text-slate-400');
@@ -2391,6 +2424,19 @@ function bindFeatureButtons() {
 // ---------------------------------------------------------------------------
 // 21b. Co-mention Filter
 // ---------------------------------------------------------------------------
+
+// Turn off the feed's filter buttons and clear its search box.
+window.clearFeedFilters = function () {
+  for (const id of ['comention-filter-btn', 'feed-unread-filter-btn', 'feed-highsignal-filter-btn']) {
+    const btn = document.getElementById(id);
+    if (btn && btn.getAttribute('aria-pressed') === 'true') btn.click();
+  }
+  for (const id of ['global-search']) {
+    const input = document.getElementById(id);
+    if (input) input.value = '';
+  }
+  renderFeed();
+};
 
 let comentionFilterActive = false;
 let unreadFilterActive = false;
@@ -2653,7 +2699,7 @@ function showOnboardingCard() {
         <span class="text-2xl flex-shrink-0">&#128075;</span>
         <div>
           <h3 class="text-base font-semibold text-white mb-1">Welcome to BioKhoj!</h3>
-          <p class="text-sm text-slate-400">Try watching a gene: switch to the <button class="text-saffron-400 hover:underline font-medium" onclick="switchTab('watchlist')">Watchlist tab</button> and add <strong class="text-white">BRCA1</strong>, or quick-add from the chips below.</p>
+          <p class="text-sm text-slate-400">Try watching a gene: switch to the <button type="button" class="text-saffron-400 hover:underline font-medium" onclick="switchTab('watchlist')">Watchlist tab</button> and add <strong class="text-white">BRCA1</strong>, or quick-add from the chips below.</p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2" id="onboarding-chips">

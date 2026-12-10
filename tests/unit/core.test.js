@@ -1280,3 +1280,15 @@ test('searchBioRxiv — pages the window once and reuses it across entities', as
   assert.deepStrictEqual([...tp53.map(p => p.title)], ['TP53 middle']);
   resetFetch();
 });
+
+// PubMed text as a reader sees it
+test('decodeXmlText — drops inline markup and decodes character references', () => {
+  const xml = '<AbstractText Label="RESULTS">T&#x2009;cell and B&#8201;cell <i>in vivo</i> &amp; <sup>2</sup> (p &lt; 0.05)</AbstractText>';
+  assert.strictEqual(core.decodeXmlText(xml), 'T\u2009cell and B\u2009cell in vivo & 2 (p < 0.05)');
+});
+
+test('decodeXmlText — leaves unknown references and plain text alone', () => {
+  assert.strictEqual(core.decodeXmlText('Smith &unknown; et al.'), 'Smith &unknown; et al.');
+  assert.strictEqual(core.decodeXmlText('  two\n  lines  '), 'two lines');
+  assert.strictEqual(core.decodeXmlText(undefined), '');
+});

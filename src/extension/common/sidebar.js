@@ -135,8 +135,7 @@
       const chip = document.createElement("span");
       const ec = entityColor(entity.name);
       chip.className = "chip";
-      chip.style.background = ec.bg;
-      chip.style.color = ec.fg;
+      setEntityColour(chip, ec);
 
       const nameSpan = document.createElement("span");
       nameSpan.textContent = entity.name;
@@ -275,8 +274,7 @@
         const ec = entityColor(paper.entity);
         const entityChip = document.createElement("span");
         entityChip.className = "paper-entity-chip";
-        entityChip.style.background = ec.bg;
-        entityChip.style.color = ec.fg;
+        setEntityColour(entityChip, ec);
         entityChip.textContent = paper.entity;
         metaDiv.appendChild(entityChip);
       }
@@ -1480,7 +1478,7 @@
 
     // Pick index indicator
     const indicator = document.createElement("div");
-    indicator.style.cssText = "font-size:10px;color:var(--khoj-dim);margin-bottom:8px";
+    indicator.style.cssText = "font-size:11px;color:var(--khoj-dim);margin-bottom:8px";
     indicator.textContent = "Pick " + (journalClubIndex + 1) + " of " + candidates.length;
     card.appendChild(indicator);
 
@@ -2078,16 +2076,27 @@
   };
 
   // Deterministic entity color from name hash (matches PWA entityChipColor)
+  // Each colour has a dark-theme pair and a light-theme pair (the 800 shade
+  // on a 100 tint), both at least 4.5:1. setEntityColour hands both to CSS,
+  // which picks one by theme.
   var ENTITY_COLORS = [
-    { bg: "rgba(168,85,247,0.15)", fg: "#c084fc" },  // purple
-    { bg: "rgba(96,165,250,0.15)", fg: "#60a5fa" },   // blue
-    { bg: "rgba(52,211,153,0.15)", fg: "#34d399" },   // green
-    { bg: "rgba(251,146,60,0.15)", fg: "#fb923c" },   // orange
-    { bg: "rgba(244,114,182,0.15)", fg: "#f472b6" },  // pink
-    { bg: "rgba(34,211,238,0.15)", fg: "#22d3ee" },   // cyan
-    { bg: "rgba(250,204,21,0.15)", fg: "#facc15" },   // yellow
-    { bg: "rgba(129,140,248,0.15)", fg: "#818cf8" }    // indigo
+    { bg: "rgba(168,85,247,0.15)", fg: "#c084fc", lightBg: "#f3e8ff", lightFg: "#6b21a8" },  // purple
+    { bg: "rgba(96,165,250,0.15)", fg: "#60a5fa", lightBg: "#dbeafe", lightFg: "#1e40af" },   // blue
+    { bg: "rgba(52,211,153,0.15)", fg: "#34d399", lightBg: "#dcfce7", lightFg: "#166534" },   // green
+    { bg: "rgba(251,146,60,0.15)", fg: "#fb923c", lightBg: "#ffedd5", lightFg: "#9a3412" },   // orange
+    { bg: "rgba(244,114,182,0.15)", fg: "#f472b6", lightBg: "#fce7f3", lightFg: "#9d174d" },  // pink
+    { bg: "rgba(34,211,238,0.15)", fg: "#22d3ee", lightBg: "#cffafe", lightFg: "#155e75" },   // cyan
+    { bg: "rgba(250,204,21,0.15)", fg: "#facc15", lightBg: "#fef9c3", lightFg: "#854d0e" },   // yellow
+    { bg: "rgba(129,140,248,0.15)", fg: "#818cf8", lightBg: "#e0e7ff", lightFg: "#3730a3" }    // indigo
   ];
+
+  function setEntityColour(el, ec) {
+    el.classList.add("entity-colour");
+    el.style.setProperty("--entity-bg", ec.bg);
+    el.style.setProperty("--entity-fg", ec.fg);
+    el.style.setProperty("--entity-bg-light", ec.lightBg);
+    el.style.setProperty("--entity-fg-light", ec.lightFg);
+  }
 
   function entityColor(name) {
     var hash = 0;
@@ -2123,7 +2132,7 @@
           escapeHtml(source) +
           ' <span style="color:var(--khoj-muted);font-weight:400">(' + papers.length + ')</span>' +
         '</div>' +
-        '<span class="trending-source-arrow" style="font-size:8px;color:var(--khoj-muted);transition:transform 0.15s">&#9660;</span>';
+        '<span class="trending-source-arrow" style="font-size:11px;color:var(--khoj-muted);transition:transform 0.15s">&#9660;</span>';
       $trendingList.appendChild(header);
 
       // Papers container (collapsible)
