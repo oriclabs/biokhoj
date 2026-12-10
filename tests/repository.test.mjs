@@ -115,3 +115,19 @@ test("extension pages take their version label from the manifest", async () => {
     assert.doesNotMatch(html, /(BioPeek|BioGist|BioKhoj)?\s*<span>v\d+\.\d+|\b(BioPeek|BioGist|BioKhoj) v\d+\.\d+/, page);
   }
 });
+
+test("the web app loads nothing from another site, and ships what it used to fetch", async () => {
+  const html = await readFile(new URL("../dist/web/index.html", import.meta.url), "utf8");
+  const remote = /<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)=["']https?:|@import\s+url\(\s*["']?https?:/i;
+  assert.equal(html.match(remote), null);
+  for (const file of ["app.css", "vendor/dexie.min.js", "vendor/dexie-LICENSE.txt", "vendor/chart.umd.min.js", "vendor/chart.js-LICENSE.md"]) {
+    await access(new URL(`../dist/web/${file}`, import.meta.url));
+  }
+  // Compiled Tailwind has the app's own colours and the class-based dark mode.
+  const css = await readFile(new URL("../dist/web/app.css", import.meta.url), "utf8");
+  assert.match(css, /saffron-400/);
+  assert.match(css, /\.dark /);
+  // The service worker caches the local copies for offline use.
+  const sw = await readFile(new URL("../dist/web/sw.js", import.meta.url), "utf8");
+  for (const file of ["./app.css", "./vendor/dexie.min.js", "./vendor/chart.umd.min.js"]) assert.ok(sw.includes(`'${file}'`), file);
+});

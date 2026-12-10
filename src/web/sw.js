@@ -1,9 +1,12 @@
 // BioKhoj Service Worker
-const CACHE_NAME = 'biokhoj-v2';
+const CACHE_NAME = 'biokhoj-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './app.js',
+  './app.css',
+  './vendor/dexie.min.js',
+  './vendor/chart.umd.min.js',
   './manifest.webmanifest',
   './js/biokhoj-core.js',
   './js/biokhoj-storage.js'
@@ -24,22 +27,20 @@ const API_HOSTS = [
   'clinicaltrials.gov',
   'rest.uniprot.org'
 ];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com',
-  'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 function hostMatches(hostname, hosts) {
   return hosts.some((h) => hostname === h || hostname.endsWith('.' + h));
 }
 
-// Decide how a request is served: 'api' (network first), 'cdn' and 'static'
-// (cache first), or null (left to the browser).
+// Decide how a request is served: 'api' (network first), 'static' (cache
+// first), or null (left to the browser). Styles and libraries are served
+// from the app's own origin, so there is no third-party CDN route.
 function routeRequest(request, scopeOrigin) {
   const url = new URL(request.url);
   // Only handle http/https — skip chrome-extension:// and other schemes
   if (!url.protocol.startsWith('http')) return null;
   if (request.method !== 'GET') return null;
   if (hostMatches(url.hostname, API_HOSTS)) return 'api';
-  if (hostMatches(url.hostname, CDN_HOSTS)) return 'cdn';
   if (url.origin === scopeOrigin) return url.pathname.startsWith('/api/') ? 'api' : 'static';
   return null;
 }
@@ -79,7 +80,7 @@ self.addEventListener('fetch', (event) => {
   const route = routeRequest(event.request, self.location.origin);
   if (route === 'api') {
     event.respondWith(networkFirstWithCache(event.request));
-  } else if (route === 'cdn' || route === 'static') {
+  } else if (route === 'static') {
     event.respondWith(cacheFirstWithNetwork(event.request));
   }
 });
