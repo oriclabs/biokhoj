@@ -2484,4 +2484,9 @@
     refresh();
   });
 
+  // The version label comes from the manifest, so it can't go stale.
+  document.querySelectorAll("[data-product-version]").forEach(function (el) {
+    el.textContent = "v" + chrome.runtime.getManifest().version;
+  });
+
 })();

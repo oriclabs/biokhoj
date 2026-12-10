@@ -253,6 +253,7 @@ async function openSidebar(page, { storage = {}, width = 360 } = {}) {
         id: "test",
         lastError: undefined,
         getURL: (p) => "/extension/chrome/" + p,
+        getManifest: () => ({ version: "9.9.9" }),
         onMessage: event(messageListeners),
         onInstalled: noopEvent,
         onStartup: noopEvent,
