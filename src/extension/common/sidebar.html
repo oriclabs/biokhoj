@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BioKhoj</title>
 <style>
+  /* Every control is at least 24 x 24 px (WCAG 2.2 target size) at the default zoom. */
+  button, select, .btn { min-height: 24px; min-width: 24px; }
+
   /* Text greys per theme: each reaches 4.5:1 on its theme's backgrounds. */
   body { --khoj-dim: #94a3b8; --khoj-muted: #8494a9; }
   body.light-theme { --khoj-dim: #475569; --khoj-muted: #526073; }
@@ -149,7 +152,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 6px 14px;
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-dim);
     border-bottom: 1px solid #0f172a;
     margin-bottom: 4px;
@@ -160,6 +163,13 @@
     color: #94a3b8;
   }
   .watch-label strong { color: #F4C430; }
+  .entity-colour { background: var(--entity-bg); color: var(--entity-fg); }
+  body.light-theme .entity-colour { background: var(--entity-bg-light); color: var(--entity-fg-light); }
+  .trending-title { font-size: 13px; font-weight: 700; color: #cbd5e1; }
+  .trending-count { font-size: 11px; color: #F4C430; margin-left: 4px; }
+  body.light-theme .trending-title { color: #1e293b; }
+  body.light-theme .trending-count, body.light-theme .watch-label strong { color: #8a6508; }
+  body.light-theme .watch-label { color: var(--khoj-muted); }
   .watch-empty { padding: 24px 14px; }
 
   /* Panel inner spacing */
@@ -207,7 +217,7 @@
     line-height: 1;
   }
   .section-count {
-    font-size: 10px;
+    font-size: 11px;
     background: #1e293b;
     color: #94a3b8;
     padding: 1px 7px;
@@ -247,7 +257,7 @@
   .chip-pathway { background: #1a2740; color: #38bdf8; }
   .chip-author { background: #2d1f3b; color: #e879f9; }
   .chip-remove {
-    font-size: 10px;
+    font-size: 11px;
     cursor: pointer;
     opacity: 0.6;
     margin-left: 2px;
@@ -256,7 +266,7 @@
   }
   .chip-remove:hover { opacity: 1; background: rgba(255,255,255,0.15); }
   .chip-badge {
-    font-size: 9px;
+    font-size: 11px;
     background: #F4C430;
     color: #1a1a00;
     padding: 0 5px;
@@ -327,13 +337,13 @@
     align-items: center;
     gap: 6px;
     margin-top: 4px;
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-dim);
     flex-wrap: wrap;
   }
   .paper-journal { font-style: italic; }
   .paper-entity-chip {
-    font-size: 9px;
+    font-size: 11px;
     padding: 1px 6px;
     border-radius: 4px;
     font-weight: 600;
@@ -343,7 +353,7 @@
 
   /* --- Signal score badges --- */
   .signal-badge {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 4px;
@@ -363,7 +373,7 @@
   }
   .history-item:hover { background: #0f172a; opacity: 1; }
   .history-title { font-size: 11px; color: #94a3b8; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-  .history-meta { font-size: 9px; color:var(--khoj-muted); margin-top: 2px; }
+  .history-meta { font-size: 11px; color:var(--khoj-muted); margin-top: 2px; }
 
   /* --- Paper selection checkbox --- */
   .paper-checkbox {
@@ -386,7 +396,7 @@
     margin-top: 4px;
   }
   .paper-action {
-    font-size: 10px;
+    font-size: 11px;
     padding: 2px 6px;
     border-radius: 4px;
     background: #1e293b;
@@ -419,7 +429,7 @@
     gap: 8px;
   }
   .bottom-bar .status {
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-muted);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -526,7 +536,7 @@
     border: 1px solid #334155;
     background: #0f172a;
     color: #e2e8f0;
-    font-size: 10px;
+    font-size: 11px;
     cursor: pointer;
   }
 
@@ -594,13 +604,13 @@
     flex: 1;
   }
   .trend-count {
-    font-size: 10px;
+    font-size: 11px;
     color: #94a3b8;
     min-width: 30px;
     text-align: right;
   }
   .trend-badge-rising {
-    font-size: 9px;
+    font-size: 11px;
     background: #166534;
     color: #4ade80;
     padding: 1px 6px;
@@ -624,7 +634,7 @@
     line-height: 1.4;
   }
   .rl-meta {
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-dim);
     margin-top: 2px;
   }
@@ -635,7 +645,7 @@
     margin-top: 4px;
   }
   .rl-tag {
-    font-size: 9px;
+    font-size: 11px;
     padding: 1px 6px;
     border-radius: 4px;
     background: #1e293b;
@@ -768,7 +778,7 @@
     margin-bottom: 10px;
   }
   .pd-label {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color:var(--khoj-dim);
@@ -801,7 +811,7 @@
     border-radius: 4px;
   }
   .pd-score-name {
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-dim);
     text-transform: uppercase;
   }
@@ -816,7 +826,7 @@
     gap: 4px;
   }
   .pd-chip {
-    font-size: 10px;
+    font-size: 11px;
     padding: 3px 8px;
     border-radius: 12px;
     font-weight: 600;
@@ -832,7 +842,7 @@
 
   /* --- Study type badges --- */
   .study-badge {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     padding: 2px 8px;
     border-radius: 4px;
@@ -848,7 +858,7 @@
 
   /* --- Clinical indicator badges --- */
   .clinical-badge {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     padding: 2px 6px;
     border-radius: 4px;
@@ -898,7 +908,7 @@
     border: 1px solid #334155;
     border-radius: 6px;
     padding: 8px;
-    font-size: 10px;
+    font-size: 11px;
     font-family: monospace;
     color: #cbd5e1;
     max-height: 200px;
@@ -918,10 +928,10 @@
   body.light-theme .section { border-color: #e2e8f0; }
   body.light-theme .paper-item { border-bottom-color: #f1f5f9; }
   body.light-theme .paper-item:hover { background: #f1f5f9; }
-  body.light-theme .date-group-header { background: #f8fafc; color: #64748b; border-bottom-color: #e2e8f0; }
+  body.light-theme .date-group-header { background: #f8fafc; color: #475569; border-bottom-color: #e2e8f0; }
   body.light-theme .paper-item:not(.read)::before { background: #b8860b; }
   body.light-theme .paper-title { color: #1e293b; }
-  body.light-theme .paper-meta { color: #64748b; }
+  body.light-theme .paper-meta { color: #475569; }
   body.light-theme .btn { background: #e2e8f0; color: #334155; }
   body.light-theme .btn:hover { background: #cbd5e1; }
   body.light-theme .btn-saffron { background: #F4C430; color: #1a1a00; }
@@ -938,7 +948,6 @@
   body.light-theme .signal-low { background: #f1f5f9; color: #94a3b8; }
   body.light-theme .paper-action { background: #e2e8f0; color: #475569; }
   body.light-theme .paper-action:hover { background: #cbd5e1; color: #1e293b; }
-  body.light-theme .paper-entity-chip { background: #f1f5f9; color: #64748b; }
   body.light-theme .toast { background: #1e293b; }
   body.light-theme .add-bar { border-color: #e2e8f0; }
   body.light-theme .overlay-panel { background: #f8fafc; }
@@ -970,7 +979,7 @@
 
   /* --- Citation badge in reading list --- */
   .rl-citation-badge {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     padding: 1px 6px;
     border-radius: 4px;
@@ -983,7 +992,7 @@
   }
   .rl-citation-sparkline {
     font-family: monospace;
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 1px;
     color: #F4C430;
     margin-left: 4px;
@@ -1066,7 +1075,7 @@
     color: #f1f5f9;
   }
   .collab-detail {
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-dim);
     margin-top: 1px;
     overflow: hidden;
@@ -1074,7 +1083,7 @@
     white-space: nowrap;
   }
   .collab-count {
-    font-size: 10px;
+    font-size: 11px;
     background: #1e293b;
     color: #94a3b8;
     padding: 1px 7px;
@@ -1252,7 +1261,7 @@
   .error-bar button {
     padding: 3px 10px;
     border-radius: 4px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     background: rgba(255,255,255,0.15);
     color: inherit;
@@ -1289,7 +1298,7 @@
     user-select: none;
   }
   .discover-sub-header:hover { color: #cbd5e1; }
-  .discover-sub-header .arrow { transition: transform 0.15s; font-size: 10px; }
+  .discover-sub-header .arrow { transition: transform 0.15s; font-size: 11px; }
   .discover-sub-header .arrow.collapsed { transform: rotate(-90deg); }
 
   .trending-list { list-style: none; padding: 0; }
@@ -1315,11 +1324,11 @@
     align-items: center;
     gap: 6px;
     margin-top: 3px;
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-dim);
   }
   .trending-category {
-    font-size: 9px;
+    font-size: 11px;
     padding: 1px 6px;
     border-radius: 4px;
     font-weight: 600;
@@ -1367,10 +1376,10 @@
     border-bottom: 1px solid #1e293b;
   }
   .discover-source-header:hover { color: #cbd5e1; }
-  .discover-source-header .arrow { transition: transform 0.15s; font-size: 10px; }
+  .discover-source-header .arrow { transition: transform 0.15s; font-size: 11px; }
   .discover-source-header .arrow.collapsed { transform: rotate(-90deg); }
   .discover-source-count {
-    font-size: 9px;
+    font-size: 11px;
     background: #1e293b;
     color:var(--khoj-dim);
     padding: 1px 6px;
@@ -1394,7 +1403,7 @@
     line-height: 1.4;
   }
   .discover-result-sub {
-    font-size: 10px;
+    font-size: 11px;
     color:var(--khoj-dim);
     margin-top: 2px;
   }
@@ -1404,7 +1413,7 @@
     margin-top: 4px;
   }
   .discover-result-actions .btn {
-    font-size: 10px;
+    font-size: 11px;
     padding: 2px 8px;
   }
   .discover-searching {
@@ -1431,10 +1440,10 @@
     <span class="brand">BioKhoj</span>
   </div>
   <div class="header-actions">
-    <button class="btn tool-btn" id="btn-trends-inline" title="Trends" style="font-size:10px;padding:4px 7px">Trends</button>
-    <button class="btn tool-btn" id="btn-reading-inline" title="Reading List" style="font-size:10px;padding:4px 7px">Reading</button>
-    <button class="btn tool-btn" id="btn-export-inline" title="Export" style="font-size:10px;padding:4px 7px">Export</button>
-    <button class="btn tool-btn" id="btn-digest-inline" title="Weekly Digest" style="font-size:10px;padding:4px 7px">Digest</button>
+    <button class="btn tool-btn" id="btn-trends-inline" title="Trends" style="font-size:11px;padding:4px 7px">Trends</button>
+    <button class="btn tool-btn" id="btn-reading-inline" title="Reading List" style="font-size:11px;padding:4px 7px">Reading</button>
+    <button class="btn tool-btn" id="btn-export-inline" title="Export" style="font-size:11px;padding:4px 7px">Export</button>
+    <button class="btn tool-btn" id="btn-digest-inline" title="Weekly Digest" style="font-size:11px;padding:4px 7px">Digest</button>
     <div class="more-wrap">
       <button class="btn" id="btn-more" title="More" style="font-size:12px;display:none">&#x22EF;</button>
       <div class="more-menu" id="more-menu">
@@ -1453,7 +1462,7 @@
     <button class="btn" id="btn-refresh" title="Check now">&#x21BB;</button>
     <button class="btn" id="btn-theme" title="Toggle theme" style="font-size:11px">&#x263E;</button>
     <button class="btn" id="btn-help-shortcuts" title="Keyboard shortcuts" style="font-size:11px;position:relative">?
-      <div id="shortcuts-tooltip" style="display:none;position:absolute;right:0;top:28px;width:200px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:10px;color:#94a3b8;line-height:1.6;z-index:50;text-align:left;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.4)">
+      <div id="shortcuts-tooltip" style="display:none;position:absolute;right:0;top:28px;width:200px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:11px;color:#94a3b8;line-height:1.6;z-index:50;text-align:left;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.4)">
         <div style="font-weight:700;color:#cbd5e1;margin-bottom:4px">Shortcuts</div>
         <div><span style="color:#F4C430;font-family:monospace">Ctrl+Shift+K</span> Toggle sidebar</div>
         <div><span style="color:#F4C430;font-family:monospace">1 2 3 4</span> Switch tabs</div>
@@ -1466,17 +1475,17 @@
 </div>
 
 <!-- Utility row -->
-<div style="display:flex;align-items:center;justify-content:space-between;padding:3px 14px;background:#0f172a;border-bottom:1px solid #1e293b;font-size:10px;color:#94a3b8">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:3px 14px;background:#0f172a;border-bottom:1px solid #1e293b;font-size:11px;color:#94a3b8">
   <span>Size:</span>
   <span style="display:inline-flex;align-items:center;border:1px solid #334155;border-radius:4px;overflow:hidden">
-    <button class="btn" id="font-decrease" title="Decrease font" style="padding:2px 6px;font-size:10px;border-radius:0;background:transparent;color:#94a3b8">A-</button>
-    <button class="btn" id="font-reset" title="Reset font" style="padding:2px 5px;font-size:10px;border-radius:0;background:transparent;color:#94a3b8;border-left:1px solid #334155;border-right:1px solid #334155">A</button>
-    <button class="btn" id="font-increase" title="Increase font" style="padding:2px 6px;font-size:10px;border-radius:0;background:transparent;color:#94a3b8">A+</button>
+    <button class="btn" id="font-decrease" title="Decrease font" style="padding:2px 6px;font-size:11px;border-radius:0;background:transparent;color:#94a3b8">A-</button>
+    <button class="btn" id="font-reset" title="Reset font" style="padding:2px 5px;font-size:11px;border-radius:0;background:transparent;color:#94a3b8;border-left:1px solid #334155;border-right:1px solid #334155">A</button>
+    <button class="btn" id="font-increase" title="Increase font" style="padding:2px 6px;font-size:11px;border-radius:0;background:transparent;color:#94a3b8">A+</button>
   </span>
   <span style="color:#8494a9" aria-hidden="true">|</span>
   <span id="font-size-label" style="font-family:monospace;color:#94a3b8">100%</span>
   <span style="flex:1"></span>
-  <span style="color:#94a3b8;font-size:9px">Ctrl+Shift+K toggle</span>
+  <span style="color:#94a3b8;font-size:11px">Ctrl+Shift+K toggle</span>
 </div>
 
 <!-- Add entity -->
@@ -1515,16 +1524,16 @@
     <span id="status-text" class="status-text"></span>
     <div style="display:flex;align-items:center;gap:6px">
       <span class="section-count" id="papers-count">0</span>
-      <button class="btn" id="btn-select-mode" title="Select papers" style="font-size:9px;padding:2px 6px">Select</button>
+      <button class="btn" id="btn-select-mode" title="Select papers" style="font-size:11px;padding:2px 6px">Select</button>
     </div>
   </div>
   <!-- Selection action bar (hidden until select mode) -->
   <div id="select-action-bar" style="display:none;padding:4px 14px;background:#1e293b;border-bottom:1px solid #334155;display:none;align-items:center;justify-content:space-between;gap:6px">
-    <span id="select-count" style="font-size:10px;color:#94a3b8">0 selected</span>
+    <span id="select-count" style="font-size:11px;color:#94a3b8">0 selected</span>
     <div style="display:flex;gap:4px">
-      <button class="btn" id="btn-clear-selected" style="font-size:9px;padding:2px 8px;color:#f87171">Delete selected</button>
-      <button class="btn" id="btn-clear-all" style="font-size:9px;padding:2px 8px;color:#f87171">Clear all</button>
-      <button class="btn" id="btn-cancel-select" style="font-size:9px;padding:2px 8px">Cancel</button>
+      <button class="btn" id="btn-clear-selected" style="font-size:11px;padding:2px 8px;color:#f87171">Delete selected</button>
+      <button class="btn" id="btn-clear-all" style="font-size:11px;padding:2px 8px;color:#f87171">Clear all</button>
+      <button class="btn" id="btn-cancel-select" style="font-size:11px;padding:2px 8px">Cancel</button>
     </div>
   </div>
   <ul class="paper-list" id="paper-list"></ul>
@@ -1538,7 +1547,7 @@
   <div id="history-section" style="display:none;border-top:1px solid #1e293b;margin-top:8px">
     <div id="history-toggle" style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;cursor:pointer;user-select:none">
       <span style="font-size:11px;font-weight:700;color:var(--khoj-muted);text-transform:uppercase;letter-spacing:0.05em">Recently opened</span>
-      <span id="history-arrow" style="font-size:8px;color:var(--khoj-muted);transition:transform 0.15s">&#9660;</span>
+      <span id="history-arrow" style="font-size:11px;color:var(--khoj-muted);transition:transform 0.15s">&#9660;</span>
     </div>
     <ul id="history-list" class="paper-list" style="display:none"></ul>
   </div>
@@ -1580,8 +1589,8 @@
 <!-- ═══ TAB: Trends ═══ -->
 <div class="tab-panel" id="panel-trends" style="display:none">
   <div class="trending-header" style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px">
-    <span style="font-size:13px;font-weight:700;color:#cbd5e1">Trending in Biology <span id="trending-count-badge" style="font-size:10px;color:#F4C430;margin-left:4px"></span></span>
-    <button class="btn" id="btn-refresh-trending" style="font-size:10px;padding:2px 8px">Refresh</button>
+    <span class="trending-title">Trending in Biology <span id="trending-count-badge" class="trending-count"></span></span>
+    <button class="btn" id="btn-refresh-trending" style="font-size:11px;padding:2px 8px">Refresh</button>
   </div>
   <ul class="trending-list" id="trending-list"></ul>
   <div class="trending-empty" id="trending-empty">Loading preprints...</div>
@@ -1639,7 +1648,7 @@
   <div class="overlay-header">
     <button class="overlay-back" id="btn-close-reading-list">&#8592; Back</button>
     <span class="overlay-title" style="flex:1">Reading List</span>
-    <span style="font-size:10px;color:var(--khoj-dim)" id="rl-count">0 saved</span>
+    <span style="font-size:11px;color:var(--khoj-dim)" id="rl-count">0 saved</span>
   </div>
   <div class="overlay-body">
     <div class="rl-toolbar">
@@ -1653,7 +1662,7 @@
         <option value="">All tags</option>
       </select>
       <div class="more-wrap">
-        <button class="btn" id="rl-export-btn" style="font-size:10px;padding:3px 8px">Export</button>
+        <button class="btn" id="rl-export-btn" style="font-size:11px;padding:3px 8px">Export</button>
         <div class="more-menu" id="rl-export-menu">
           <button class="more-menu-item" data-format="bibtex">BibTeX</button>
           <button class="more-menu-item" data-format="ris">RIS</button>
@@ -1681,7 +1690,7 @@
         <span class="setting-label">NCBI API Key</span>
         <input type="text" class="setting-input" id="setting-api-key" placeholder="Optional" />
       </div>
-      <p style="font-size:10px;color:var(--khoj-muted);margin-top:2px">Increases rate limit from 3 to 10 req/s</p>
+      <p style="font-size:11px;color:var(--khoj-muted);margin-top:2px">Increases rate limit from 3 to 10 req/s</p>
     </div>
 
     <div class="setting-section">
@@ -1702,31 +1711,31 @@
         <span class="setting-label">Theme</span>
         <div class="toggle" id="toggle-theme-setting"></div>
       </div>
-      <p style="font-size:10px;color:var(--khoj-muted);margin-top:2px">Dark / Light</p>
+      <p style="font-size:11px;color:var(--khoj-muted);margin-top:2px">Dark / Light</p>
     </div>
 
     <div class="setting-section">
       <div class="setting-section-title">Journal Tiers</div>
-      <p style="font-size:10px;color:var(--khoj-muted);margin-bottom:4px">JSON: {"top": [...], "mid": [...]}</p>
+      <p style="font-size:11px;color:var(--khoj-muted);margin-bottom:4px">JSON: {"top": [...], "mid": [...]}</p>
       <textarea class="setting-textarea" id="setting-journal-tiers" rows="4"></textarea>
     </div>
 
     <div class="setting-section">
       <div class="setting-section-title">Data</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn" id="btn-export-watchlist" style="font-size:10px">Export Watchlist</button>
-        <button class="btn" id="btn-import-watchlist" style="font-size:10px">Import Watchlist</button>
+        <button class="btn" id="btn-export-watchlist" style="font-size:11px">Export Watchlist</button>
+        <button class="btn" id="btn-import-watchlist" style="font-size:11px">Import Watchlist</button>
       </div>
       <input type="file" id="import-watchlist-file" accept=".json" style="display:none" />
       <div style="margin-top:10px">
-        <button class="btn btn-danger" id="btn-clear-all-data" style="font-size:10px;width:100%;justify-content:center">Clear All Data</button>
+        <button class="btn btn-danger" id="btn-clear-all-data" style="font-size:11px;width:100%;justify-content:center">Clear All Data</button>
       </div>
     </div>
 
     <div class="setting-section">
       <a href="#" id="settings-help-link" class="setting-link">Help &amp; Documentation &#8594;</a>
       <a href="https://github.com/oriclabs/biokhoj/issues" target="_blank" class="setting-link" style="font-size:11px">Report Issue &#8594;</a>
-      <p style="font-size:10px;color:var(--khoj-muted);margin-top:10px">BioKhoj v1.0 &mdash; Oric Labs</p>
+      <p style="font-size:11px;color:var(--khoj-muted);margin-top:10px">BioKhoj v1.0 &mdash; Oric Labs</p>
     </div>
   </div>
 </div>

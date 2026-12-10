@@ -445,7 +445,7 @@
 
           entries.push({
             pmid: pmid,
-            title: rec.title || "",
+            title: decodeXmlText(rec.title),
             authors: authors,
             journal: rec.fulljournalname || rec.source || "",
             date: rec.pubdate || rec.sortpubdate || "",
@@ -480,6 +480,31 @@
   }
 
   /**
+   * PubMed text as a reader should see it. Abstracts arrive as XML, with
+   * inline markup (<i>, <sup>) and character references (&#x2009;, &lt;);
+   * esummary titles can carry the same. Tags are dropped and references
+   * decoded, so the text is plain and is escaped once when it is shown.
+   * @param {string} text
+   * @returns {string}
+   */
+  function decodeXmlText(text) {
+    if (!text) return "";
+    const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+    return String(text)
+      .replace(/<[^>]*>/g, "")
+      .replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, ref) => {
+        if (ref[0] === "#") {
+          const code = ref[1] === "x" || ref[1] === "X" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+          return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+        }
+        const ch = named[ref.toLowerCase()];
+        return ch === undefined ? whole : ch;
+      })
+      .replace(/[ \t\r\n]+/g, " ")
+      .trim();
+  }
+
+  /**
    * Fetch abstracts for a list of PMIDs via efetch XML.
    * @private
    * @param {string[]} pmids
@@ -505,7 +530,7 @@
         if (pmidMatch && absMatch) {
           // Concatenate all AbstractText elements (structured abstracts have multiple)
           const fullAbstract = absMatch
-            .map(a => a.replace(/<\/?AbstractText[^>]*>/g, "").trim())
+            .map(a => decodeXmlText(a))
             .join(" ");
           abstracts[pmidMatch[1]] = fullAbstract;
         }
@@ -1692,6 +1717,7 @@
 
     // API wrappers
     searchPubMed,
+    decodeXmlText,
     searchBioRxiv,
     searchOpenAlex,
     getRelatedConcepts,

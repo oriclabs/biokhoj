@@ -10,9 +10,12 @@ Requirements: Node.js 20 or newer.
 
 ```sh
 npm install
-npm test
+npm test            # build, unit and repository tests
+npm run test:e2e    # browser tests (first run: npx playwright install chromium)
 npm run build
 ```
+
+The browser tests (`tests/e2e`) check the web app at desktop, tablet and phone widths and the sidebar at 320 and 400 px, in both themes, on every tab with data in it. They fail on a sideways scroll, a control under 24 x 24 px or without a name, text under WCAG AA contrast, or text under 11 px. They also walk through adding and checking entities, filters, search, the reading list and the theme. PubMed and the other literature sources are replaced by stand-ins (`tests/e2e/fixtures.js`), and the app's service worker is blocked so it cannot reach them itself. The sidebar runs with the real background script behind a stand-in `chrome` API.
 
 Build outputs are written to `dist/web` and `dist/extension/{chrome,firefox,edge}`. Serve `dist/web` over HTTP to exercise the service worker and installable PWA behavior.
 

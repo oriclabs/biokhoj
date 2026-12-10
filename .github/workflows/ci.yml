@@ -18,3 +18,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  # Layout, readability and behaviour in a real browser: the web app at
+  # desktop, tablet and phone widths and the sidebar at side-panel widths,
+  # in both themes. Literature sources are stand-ins; the page's own
+  # libraries still load from unpkg and the Tailwind CDN.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

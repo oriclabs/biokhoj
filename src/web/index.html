@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="BioKhoj — Your personal research radar for biology. Monitor genes, pathways, and topics across PubMed.">
   <meta name="theme-color" content="#F4C430">
+  <script>/* Apply the saved theme before the page draws, so a light-theme reader sees no dark flash. */ try { if (localStorage.getItem('biokhoj-theme') === 'light') document.documentElement.classList.remove('dark'); } catch (e) {}</script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BioKhoj">
@@ -87,6 +88,35 @@
     html:not(.dark) .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; }
     html:not(.dark) .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
+    /* Colour text (300/400 shades) is made for the dark page; on the light one it
+       reaches 1.5-3:1. Use the 800 shade on a 100 tint instead. */
+    html:not(.dark) .text-purple-300, html:not(.dark) .text-purple-400 { color: #6b21a8 !important; }
+    html:not(.dark) .bg-purple-800\/40, html:not(.dark) .bg-purple-900\/40, html:not(.dark) .bg-purple-400\/10, html:not(.dark) .bg-purple-500\/10 { background-color: #f3e8ff !important; }
+    html:not(.dark) .text-blue-300, html:not(.dark) .text-blue-400 { color: #1e40af !important; }
+    html:not(.dark) .bg-blue-800\/40, html:not(.dark) .bg-blue-900\/40, html:not(.dark) .bg-blue-400\/10, html:not(.dark) .bg-blue-500\/10 { background-color: #dbeafe !important; }
+    html:not(.dark) .text-green-300, html:not(.dark) .text-green-400 { color: #166534 !important; }
+    html:not(.dark) .bg-green-800\/40, html:not(.dark) .bg-green-900\/40, html:not(.dark) .bg-green-400\/10, html:not(.dark) .bg-green-500\/10 { background-color: #dcfce7 !important; }
+    html:not(.dark) .text-orange-300, html:not(.dark) .text-orange-400 { color: #9a3412 !important; }
+    html:not(.dark) .bg-orange-800\/40, html:not(.dark) .bg-orange-900\/40, html:not(.dark) .bg-orange-400\/10, html:not(.dark) .bg-orange-500\/10 { background-color: #ffedd5 !important; }
+    html:not(.dark) .text-pink-300, html:not(.dark) .text-pink-400 { color: #9d174d !important; }
+    html:not(.dark) .bg-pink-800\/40, html:not(.dark) .bg-pink-900\/40, html:not(.dark) .bg-pink-400\/10, html:not(.dark) .bg-pink-500\/10 { background-color: #fce7f3 !important; }
+    html:not(.dark) .text-cyan-300, html:not(.dark) .text-cyan-400 { color: #155e75 !important; }
+    html:not(.dark) .bg-cyan-800\/40, html:not(.dark) .bg-cyan-900\/40, html:not(.dark) .bg-cyan-400\/10, html:not(.dark) .bg-cyan-500\/10 { background-color: #cffafe !important; }
+    html:not(.dark) .text-yellow-300, html:not(.dark) .text-yellow-400 { color: #854d0e !important; }
+    html:not(.dark) .bg-yellow-800\/40, html:not(.dark) .bg-yellow-900\/40, html:not(.dark) .bg-yellow-400\/10, html:not(.dark) .bg-yellow-500\/10 { background-color: #fef9c3 !important; }
+    html:not(.dark) .text-indigo-300, html:not(.dark) .text-indigo-400 { color: #3730a3 !important; }
+    html:not(.dark) .bg-indigo-800\/40, html:not(.dark) .bg-indigo-900\/40, html:not(.dark) .bg-indigo-400\/10, html:not(.dark) .bg-indigo-500\/10 { background-color: #e0e7ff !important; }
+    html:not(.dark) .text-emerald-300, html:not(.dark) .text-emerald-400 { color: #065f46 !important; }
+    html:not(.dark) .bg-emerald-800\/40, html:not(.dark) .bg-emerald-900\/40, html:not(.dark) .bg-emerald-400\/10, html:not(.dark) .bg-emerald-500\/10 { background-color: #d1fae5 !important; }
+    html:not(.dark) .text-red-300, html:not(.dark) .text-red-400 { color: #991b1b !important; }
+    html:not(.dark) .bg-red-800\/40, html:not(.dark) .bg-red-900\/40, html:not(.dark) .bg-red-400\/10, html:not(.dark) .bg-red-500\/10 { background-color: #fee2e2 !important; }
+    html:not(.dark) .text-teal-300, html:not(.dark) .text-teal-400 { color: #115e59 !important; }
+    html:not(.dark) .bg-teal-800\/40, html:not(.dark) .bg-teal-900\/40, html:not(.dark) .bg-teal-400\/10, html:not(.dark) .bg-teal-500\/10 { background-color: #ccfbf1 !important; }
+    html:not(.dark) .text-amber-300, html:not(.dark) .text-amber-400 { color: #92400e !important; }
+    html:not(.dark) .bg-amber-800\/40, html:not(.dark) .bg-amber-900\/40, html:not(.dark) .bg-amber-400\/10, html:not(.dark) .bg-amber-500\/10 { background-color: #fef3c7 !important; }
+    /* Tailwind's slate-600 is a light-theme grey: on the dark page it reaches 2.4:1. */
+    html.dark .text-slate-600 { color: #8494a9 !important; }
+    html:not(.dark) .text-saffron-400\/70 { color: #8a6508 !important; }
     /* Tabs */
     html:not(.dark) .tab-btn { color: #475569; }
     html:not(.dark) .tab-active { color: #8a6508 !important; border-bottom-color: #8a6508 !important; }
@@ -205,20 +235,20 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-40 bg-surface-900/95 backdrop-blur border-b border-slate-800">
-    <div class="flex items-center justify-between px-4 py-3 max-w-screen-2xl mx-auto">
+    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2 px-4 py-3 max-w-screen-2xl mx-auto">
       <div class="flex items-center gap-3">
         <span class="text-2xl" role="img" aria-label="microscope">🔬</span>
         <div>
           <h1 class="text-lg font-bold text-white tracking-tight">Bio<span class="text-saffron-400">Khoj</span></h1>
-          <p class="text-[10px] text-slate-500 -mt-0.5 hidden sm:block">research radar</p>
+          <p class="text-[11px] text-slate-500 -mt-0.5 hidden sm:block">research radar</p>
         </div>
       </div>
 
       <!-- Search bar -->
-      <div class="hidden sm:flex flex-1 max-w-md mx-6">
+      <div class="order-last basis-full sm:order-none sm:basis-auto flex flex-1 sm:max-w-md sm:mx-6">
         <div class="relative w-full">
           <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <input id="global-search" type="text" placeholder="Search papers, genes, pathways..." class="w-full pl-10 pr-4 py-2 bg-surface-800 border border-slate-700 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-saffron-400/50 focus:ring-1 focus:ring-saffron-400/30 transition">
+          <input id="global-search" type="search" aria-label="Search your feed" placeholder="Search your feed: title, author, journal, abstract" class="w-full pl-10 pr-4 py-2 bg-surface-800 border border-slate-700 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-saffron-400/50 focus:ring-1 focus:ring-saffron-400/30 transition">
         </div>
       </div>
 
@@ -227,7 +257,7 @@
         <!-- Font size controls -->
         <div class="flex items-center gap-0.5 border border-slate-700 rounded-lg overflow-hidden">
           <button id="font-decrease" class="px-2 py-1.5 text-xs text-slate-400 hover:text-saffron-400 hover:bg-surface-800 transition" title="Decrease font size">A-</button>
-          <button id="font-reset" class="px-1.5 py-1.5 text-xs text-slate-500 hover:text-saffron-400 hover:bg-surface-800 transition border-x border-slate-700" title="Reset font size">A</button>
+          <button id="font-reset" class="min-w-[28px] px-1.5 py-1.5 text-xs text-slate-500 hover:text-saffron-400 hover:bg-surface-800 transition border-x border-slate-700" title="Reset font size">A</button>
           <button id="font-increase" class="px-2 py-1.5 text-xs text-slate-400 hover:text-saffron-400 hover:bg-surface-800 transition" title="Increase font size">A+</button>
         </div>
         <button id="theme-toggle-btn" class="p-2 rounded-lg hover:bg-surface-800 dark:hover:bg-surface-800 hover:bg-slate-200 transition" title="Toggle light/dark theme">
@@ -237,7 +267,7 @@
         <!-- Notification bell -->
         <button id="notification-bell" class="relative p-2 rounded-lg hover:bg-surface-800 transition" title="Notifications">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-          <span id="notification-badge" class="hidden absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 rounded-full text-[10px] font-bold text-white flex items-center justify-center">0</span>
+          <span id="notification-badge" class="hidden absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 rounded-full text-[11px] font-bold text-white flex items-center justify-center">0</span>
         </button>
         <!-- Settings gear -->
         <button onclick="switchTab('settings')" class="p-2 rounded-lg hover:bg-surface-800 transition" title="Settings">
@@ -247,8 +277,8 @@
     </div>
 
     <!-- Desktop tab bar -->
-    <nav class="hidden sm:flex items-center gap-1 px-4 max-w-screen-2xl mx-auto" id="desktop-tabs">
-      <button class="tab-btn tab-active px-4 py-2 text-sm font-medium transition hover:text-saffron-300" data-tab="feed">
+    <nav class="hidden sm:flex items-center gap-1 px-4 max-w-screen-2xl mx-auto" id="desktop-tabs" aria-label="Sections">
+      <button class="tab-btn tab-active px-4 py-2 text-sm font-medium transition hover:text-saffron-300" data-tab="feed" aria-current="page">
         <span class="mr-1.5">📡</span>Feed
       </button>
       <button class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 transition hover:text-saffron-300" data-tab="discover">
@@ -277,7 +307,7 @@
       <div class="flex-1 overflow-y-auto scrollbar-thin p-4">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Watchlist</h2>
-          <button onclick="switchTab('watchlist')" class="text-xs text-saffron-400 hover:text-saffron-300 transition">View all</button>
+          <button onclick="switchTab('watchlist')" class="inline-flex items-center min-h-[24px] px-1 text-xs text-saffron-400 hover:text-saffron-300 transition">View all</button>
         </div>
         <div id="sidebar-watchlist" class="space-y-1">
           <!-- Populated by app.js -->
@@ -286,7 +316,7 @@
       <div class="flex-shrink-0 p-4 border-t border-slate-800">
         <div class="flex items-center justify-between text-xs text-slate-500">
           <span id="sidebar-last-check">Last check: --</span>
-          <button id="sidebar-refresh-btn" onclick="triggerManualCheck()" class="text-saffron-400 hover:text-saffron-300 transition" title="Check now">
+          <button id="sidebar-refresh-btn" onclick="triggerManualCheck()" class="inline-flex items-center justify-center w-7 h-7 rounded text-saffron-400 hover:text-saffron-300 transition" title="Check now" aria-label="Check PubMed now">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           </button>
         </div>
@@ -320,9 +350,9 @@
 
         <!-- Feed filters (primary) -->
         <div class="flex flex-wrap items-center gap-2 mb-4">
-          <button id="comention-filter-btn" class="px-3 py-1.5 bg-surface-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-400 hover:border-purple-500/50 hover:text-purple-300 transition">Multi-entity</button>
-          <button id="feed-unread-filter-btn" class="px-3 py-1.5 bg-surface-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-400 hover:border-saffron-400/50 hover:text-saffron-400 transition">Unread</button>
-          <button id="feed-highsignal-filter-btn" class="px-3 py-1.5 bg-surface-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-400 hover:border-purple-500/50 hover:text-purple-300 transition">High signal</button>
+          <button id="comention-filter-btn" aria-pressed="false" class="px-3 py-1.5 bg-surface-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-400 hover:border-purple-500/50 hover:text-purple-300 transition">Multi-entity</button>
+          <button id="feed-unread-filter-btn" aria-pressed="false" class="px-3 py-1.5 bg-surface-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-400 hover:border-saffron-400/50 hover:text-saffron-400 transition">Unread</button>
+          <button id="feed-highsignal-filter-btn" aria-pressed="false" class="px-3 py-1.5 bg-surface-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-400 hover:border-purple-500/50 hover:text-purple-300 transition">High signal</button>
           <button id="bulk-tag-btn" class="px-3 py-1.5 bg-surface-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-400 hover:border-slate-600 hover:text-slate-300 transition hidden">&#127991; Tag selected</button>
           <!-- Insights dropdown -->
           <div class="relative ml-auto">
@@ -483,7 +513,7 @@
             <div class="flex items-center gap-2">
               <span class="text-base">🔥</span>
               <span class="text-sm font-semibold text-slate-300">What's Hot in Biology</span>
-              <span id="discover-trending-count" class="text-[10px] font-bold text-saffron-400 bg-saffron-400/10 px-1.5 py-0.5 rounded-full"></span>
+              <span id="discover-trending-count" class="text-[11px] font-bold text-saffron-400 bg-saffron-400/10 px-1.5 py-0.5 rounded-full"></span>
             </div>
             <div class="flex items-center gap-2">
               <button id="discover-refresh-trending" class="p-1.5 rounded-lg hover:bg-surface-700 transition" title="Refresh trending" onclick="event.stopPropagation()">
@@ -687,10 +717,10 @@
 
           <!-- Signal Mute Threshold -->
           <div class="bg-surface-800 border border-slate-700 rounded-xl p-4">
-            <h3 class="text-sm font-semibold text-slate-300 mb-1">Signal Mute Threshold</h3>
+            <h3 id="mute-threshold-heading" class="text-sm font-semibold text-slate-300 mb-1">Signal Mute Threshold</h3>
             <p class="text-xs text-slate-500 mb-3">Hide papers below this signal score from your feed. Useful for broad watchlists.</p>
             <div class="flex items-center gap-3">
-              <input id="settings-mute-threshold" type="range" min="0" max="80" step="5" value="0" class="flex-1 accent-saffron-400">
+              <input id="settings-mute-threshold" type="range" min="0" max="80" step="5" value="0" aria-labelledby="mute-threshold-heading" class="flex-1 h-6 accent-saffron-400">
               <span id="settings-mute-label" class="text-sm font-mono text-slate-300 w-8 text-right">0</span>
             </div>
             <p class="text-xs text-slate-600 mt-1">0 = show all papers. 40 = hide low signal. 70 = only high signal.</p>
@@ -736,31 +766,31 @@
   </div>
 
   <!-- Mobile bottom tab bar -->
-  <nav id="mobile-tabs" class="sm:hidden fixed bottom-0 left-0 right-0 bg-surface-900/95 backdrop-blur border-t border-slate-800 z-40">
+  <nav id="mobile-tabs" aria-label="Sections" class="sm:hidden fixed bottom-0 left-0 right-0 bg-surface-900/95 backdrop-blur border-t border-slate-800 z-40">
     <div class="flex items-center justify-around py-2">
-      <button class="mobile-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 text-saffron-400" data-tab="feed">
+      <button class="mobile-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 text-saffron-400" data-tab="feed" aria-current="page">
         <span class="text-lg">📡</span>
-        <span class="text-[10px] font-medium">Feed</span>
+        <span class="text-[11px] font-medium">Feed</span>
       </button>
       <button class="mobile-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500" data-tab="discover">
         <span class="text-lg">🔭</span>
-        <span class="text-[10px] font-medium">Discover</span>
+        <span class="text-[11px] font-medium">Discover</span>
       </button>
       <button class="mobile-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500" data-tab="watchlist">
         <span class="text-lg">👁</span>
-        <span class="text-[10px] font-medium">Watch</span>
+        <span class="text-[11px] font-medium">Watch</span>
       </button>
       <button class="mobile-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500" data-tab="trends">
         <span class="text-lg">📈</span>
-        <span class="text-[10px] font-medium">Trends</span>
+        <span class="text-[11px] font-medium">Trends</span>
       </button>
       <button class="mobile-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500" data-tab="reading-list">
         <span class="text-lg">📚</span>
-        <span class="text-[10px] font-medium">Read</span>
+        <span class="text-[11px] font-medium">Read</span>
       </button>
       <button class="mobile-tab-btn flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500" data-tab="settings">
         <span class="text-lg">⚙</span>
-        <span class="text-[10px] font-medium">Settings</span>
+        <span class="text-[11px] font-medium">Settings</span>
       </button>
     </div>
   </nav>
