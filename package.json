@@ -9,9 +9,13 @@
     "build": "node scripts/build.mjs",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:e2e": "npm run build && playwright test",
-    "test": "npm run build && npm run test:unit && node --test tests/repository.test.mjs"
+    "test": "npm run build && npm run test:unit && node --test tests/repository.test.mjs",
+    "check:upgrade": "npm run build && node scripts/check-upgrade.cjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.1"
+    "@playwright/test": "^1.61.1",
+    "chart.js": "4.6.3",
+    "dexie": "3.2.7",
+    "tailwindcss": "3.4.19"
   }
 }

@@ -27,8 +27,6 @@ const EMPTY_BY_HOST = [
   [/clinicaltrials\.gov/, { studies: [] }],
   [/uniprot\.org/, { results: [] }],
 ];
-// The page loads these from CDNs; they are the app, not data sources.
-const ALLOWED = /^https:\/\/(unpkg\.com|cdn\.tailwindcss\.com)\//;
 
 /**
  * Answer every request that leaves the test server: PubMed from the stand-in
@@ -40,7 +38,6 @@ async function useStandInSources(context, options = {}) {
   const log = { pubmed: [], refused: [] };
   await context.route(/^https?:\/\/(?!localhost)/, async (route) => {
     const url = new URL(route.request().url());
-    if (ALLOWED.test(url.href)) return route.continue();
     if (url.hostname === "eutils.ncbi.nlm.nih.gov") {
       log.pubmed.push(url.pathname.split("/").pop() + "?" + url.searchParams.toString());
       if (options.delayMs) await new Promise((r) => setTimeout(r, options.delayMs));

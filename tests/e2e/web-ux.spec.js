@@ -221,3 +221,15 @@ test("a score stored wrongly is corrected, and the score says what it is made of
   // Papers with no breakdown keep their score.
   await expect(card(page, "38000001").locator(".signal-badge")).toContainText("86");
 });
+
+test("opening the app contacts no site but the paper sources", async ({ page, context }) => {
+  const log = await useStandInSources(context);
+  await openApp(page);
+  await settle(page);
+  expect(log.refused).toEqual([]);
+  // Styles and charts still work from the local copies.
+  expect(await page.evaluate(() => typeof window.Dexie === "function" && typeof window.Chart === "function")).toBe(true);
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).not.toMatch(/Inter/);
+  const hiddenWorks = await page.evaluate(() => { const d = document.createElement("div"); d.className = "hidden"; document.body.appendChild(d); const v = getComputedStyle(d).display; d.remove(); return v; });
+  expect(hiddenWorks).toBe("none");
+});

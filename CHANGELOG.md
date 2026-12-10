@@ -27,6 +27,7 @@
 - **No dark flash** on load for light-theme users.
 - **Keyboard and screen readers:** better support throughout.
 - **Offline:** cached data is used only up to a maximum age.
+- **No outside requests:** styles, fonts and the Dexie and Chart.js libraries are part of the app now, so opening it contacts only the paper sources. Before, every visit loaded them from Tailwind's CDN, Google Fonts, unpkg and jsDelivr.
 
 ## 1.0.0
 

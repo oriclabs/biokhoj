@@ -56,10 +56,11 @@ test('routeRequest: every data API host is network-first', () => {
   }
 });
 
-test('routeRequest: CDN and same-origin files are cache-first, the rest is left alone', () => {
+test('routeRequest: same-origin files are cache-first, the rest is left alone', () => {
   const { sandbox } = loadSw();
-  assert.strictEqual(sandbox.routeRequest(get('https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js'), ORIGIN), 'cdn');
-  assert.strictEqual(sandbox.routeRequest(get('https://unpkg.com/dexie@3/dist/dexie.min.js'), ORIGIN), 'cdn');
+  // Styles and libraries are the app's own files now: there is no CDN route.
+  assert.strictEqual(sandbox.routeRequest(get(`${ORIGIN}/biokhoj/vendor/dexie.min.js`), ORIGIN), 'static');
+  assert.strictEqual(sandbox.routeRequest(get('https://unpkg.com/dexie@3/dist/dexie.min.js'), ORIGIN), null);
   assert.strictEqual(sandbox.routeRequest(get(`${ORIGIN}/biokhoj/app.js`), ORIGIN), 'static');
   assert.strictEqual(sandbox.routeRequest(get('https://example.org/page'), ORIGIN), null);
   assert.strictEqual(sandbox.routeRequest(get('https://api.openalex.org/x', 'POST'), ORIGIN), null);

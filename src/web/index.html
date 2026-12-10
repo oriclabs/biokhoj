@@ -12,23 +12,9 @@
   <title>BioKhoj — Research Radar</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='80'>🔬</text></svg>">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            saffron: { 50:'#fefce8', 100:'#fef9c3', 200:'#fef08a', 300:'#fde047', 400:'#F4C430', 500:'#eab308', 600:'#ca8a04', 700:'#a16207', 800:'#854d0e', 900:'#713f12' },
-            surface: { 50:'#f8fafc', 100:'#f1f5f9', 200:'#e2e8f0', 700:'#1e293b', 800:'#0f172a', 900:'#020617' },
-          }
-        }
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="app.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    body { font-family: 'Inter', system-ui, sans-serif; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; }
     .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -855,8 +841,8 @@
   </div>
 
   <!-- Scripts -->
-  <script src="https://unpkg.com/dexie@3/dist/dexie.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="vendor/dexie.min.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
   <script src="js/biokhoj-core.js"></script>
   <script src="js/biokhoj-storage.js"></script>
   <script src="app.js"></script>
