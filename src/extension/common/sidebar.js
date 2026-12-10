@@ -439,7 +439,7 @@
         loader.innerHTML =
           '<div style="display:flex;align-items:center;justify-content:center;gap:8px">' +
             '<div style="width:14px;height:14px;border:2px solid rgba(244,196,48,0.3);border-top-color:#F4C430;border-radius:50%;animation:spin 0.8s linear infinite"></div>' +
-            '<span style="font-size:11px;color:#64748b">Checking for new papers...</span>' +
+            '<span style="font-size:11px;color:var(--khoj-dim)">Checking for new papers...</span>' +
           '</div>';
         $paperList.appendChild(loader);
       }
@@ -1480,7 +1480,7 @@
 
     // Pick index indicator
     const indicator = document.createElement("div");
-    indicator.style.cssText = "font-size:10px;color:#64748b;margin-bottom:8px";
+    indicator.style.cssText = "font-size:10px;color:var(--khoj-dim);margin-bottom:8px";
     indicator.textContent = "Pick " + (journalClubIndex + 1) + " of " + candidates.length;
     card.appendChild(indicator);
 
@@ -2121,9 +2121,9 @@
         '<div style="display:flex;align-items:center;gap:6px">' +
           '<span style="width:8px;height:8px;border-radius:50%;background:' + (SOURCE_COLORS[source] || "#64748b") + ';display:inline-block;flex-shrink:0"></span>' +
           escapeHtml(source) +
-          ' <span style="color:#475569;font-weight:400">(' + papers.length + ')</span>' +
+          ' <span style="color:var(--khoj-muted);font-weight:400">(' + papers.length + ')</span>' +
         '</div>' +
-        '<span class="trending-source-arrow" style="font-size:8px;color:#475569;transition:transform 0.15s">&#9660;</span>';
+        '<span class="trending-source-arrow" style="font-size:8px;color:var(--khoj-muted);transition:transform 0.15s">&#9660;</span>';
       $trendingList.appendChild(header);
 
       // Papers container (collapsible)
