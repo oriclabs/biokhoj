@@ -206,14 +206,21 @@ async function runCheck() {
     entity.lastChecked = now;
   }
 
+  // Read storage again before writing: a check can take a minute or more, and
+  // entities added or removed and papers marked read meanwhile must not be
+  // overwritten with the copy read at the start.
+  const current = await chrome.storage.local.get(["biokhoj_watchlist", "biokhoj_papers"]);
+
   // Merge into watchlist (update lastChecked)
-  const updatedWatchlist = watchlist.map(w => {
+  const updatedWatchlist = (current.biokhoj_watchlist || []).map(w => {
     const checked = toCheck.find(t => t.name === w.name && t.type === w.type);
     return checked ? { ...w, lastChecked: checked.lastChecked } : w;
   });
 
   // Merge papers, cap at MAX_PAPERS
-  const allPapers = [...newPapers, ...existingPapers].slice(0, MAX_PAPERS);
+  const currentPapers = current.biokhoj_papers || [];
+  const currentIds = new Set(currentPapers.map(p => p.pmid));
+  const allPapers = [...newPapers.filter(p => !currentIds.has(p.pmid)), ...currentPapers].slice(0, MAX_PAPERS);
 
   await chrome.storage.local.set({
     biokhoj_watchlist: updatedWatchlist,

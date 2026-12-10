@@ -203,6 +203,26 @@ for (const browser of ['chrome', 'firefox']) {
     assert.strictEqual(bg.intervals.size, 0, 'keepalive cleared when the check ends');
   });
 
+  test(`${browser}: changes made while a check runs are kept`, async () => {
+    const store = { biokhoj_watchlist: watch(1), biokhoj_papers: [{ pmid: 'old', title: 'Old', read: false }] };
+    const bg = loadBackground(browser, { store });
+    const realFetch = bg.sandbox.fetch;
+    let edited = false;
+    bg.sandbox.fetch = async (url) => {
+      if (!edited) {
+        // The user adds an entity and reads a paper mid-check
+        edited = true;
+        store.biokhoj_watchlist.push({ name: 'LATE', type: 'gene', priority: 5, lastChecked: 0 });
+        store.biokhoj_papers[0].read = true;
+      }
+      return realFetch(url);
+    };
+    await bg.sandbox.runCheck();
+    assert.deepStrictEqual(store.biokhoj_watchlist.map((w) => w.name), ['ENTITY0', 'LATE']);
+    assert.strictEqual(store.biokhoj_watchlist[0].lastChecked > 0, true);
+    assert.strictEqual(store.biokhoj_papers.find((p) => p.pmid === 'old').read, true);
+  });
+
   // ── Finding 1: opening the sidebar ─────────────────────────────────────
 
   test(`${browser}: Lookup context menu opens the sidebar synchronously`, () => {
