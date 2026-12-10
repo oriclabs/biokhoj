@@ -522,7 +522,8 @@
   // bioRxiv has no keyword search, so a check downloads the date window and
   // filters it here. The download is kept for a few minutes so a check over
   // many entities fetches the window once, not once per entity.
-  const BIORXIV_MAX_PAGES = 20;
+  const BIORXIV_MAX_PAGES = 10;
+  const BIORXIV_PARALLEL = 5; // pages fetched at once; one page can take 20 s
   const BIORXIV_WINDOW_TTL = 10 * 60 * 1000;
   let _biorxivWindow = null; // { key, at, promise }
 
@@ -530,6 +531,7 @@
    * Download every record in a bioRxiv date window. The details API pages by
    * cursor (about 30 records a page, oldest first) and gives the window size
    * in messages[0].total. Past the page cap, the newest pages are kept.
+   * Pages skip the NCBI queue: they are slow, and queued they held up PubMed.
    * @private
    * @param {string} startStr - YYYY-MM-DD
    * @param {string} endStr - YYYY-MM-DD
@@ -542,11 +544,11 @@
       return _biorxivWindow.promise;
     }
     const base = `${BIORXIV_BASE}/details/biorxiv/${startStr}/${endStr}`;
-    const getPage = (cursor) => enqueueApiCall(async () => {
+    const getPage = async (cursor) => {
       // bioRxiv content API: /details/{server}/{start}/{end}/{cursor}/{format}
       const resp = await _rateFetch(`${base}/${cursor}/json`);
       return resp.json();
-    });
+    };
     const promise = (async () => {
       const first = await getPage(0);
       const records = [...(first.collection || [])];
@@ -555,12 +557,12 @@
       if (pageSize === 0) return records;
       const cursors = [];
       for (let c = pageSize; c < total; c += pageSize) cursors.push(c);
-      for (const cursor of cursors.slice(-(BIORXIV_MAX_PAGES - 1))) {
-        try {
-          const page = await getPage(cursor);
-          records.push(...(page.collection || []));
-        } catch (err) {
-          break; // keep what we have
+      const wanted = cursors.slice(-(BIORXIV_MAX_PAGES - 1));
+      for (let i = 0; i < wanted.length; i += BIORXIV_PARALLEL) {
+        const pages = await Promise.allSettled(wanted.slice(i, i + BIORXIV_PARALLEL).map(getPage));
+        // A failed page is skipped; the rest are kept in order
+        for (const page of pages) {
+          if (page.status === "fulfilled") records.push(...(page.value.collection || []));
         }
       }
       return records;
