@@ -90,3 +90,9 @@ test("a starter list watches its topics and checks them", async ({ page, context
   await page.locator("#sidebar-tabs [data-tab=\"recent\"]").click();
   await expect(page.getByText("TP53 reactivation restores apoptosis")).toBeVisible({ timeout: 20_000 });
 });
+
+test("the version label comes from the manifest", async ({ page, context }) => {
+  await useStandInSources(context);
+  await openSidebar(page, { storage: { biokhoj_onboarded: true } });
+  await expect(page.locator("[data-product-version]")).toHaveJSProperty("textContent", "v9.9.9");
+});

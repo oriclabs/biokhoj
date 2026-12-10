@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import test from "node:test";
 
 test("build emits every supported target", async () => {
@@ -11,7 +12,7 @@ test("browser packages use the same product version", async () => {
   const versions = await Promise.all(["chrome", "firefox", "edge"].map(async browser =>
     JSON.parse(await readFile(new URL(`../dist/extension/${browser}/manifest.json`, import.meta.url), "utf8")).version
   ));
-  assert.deepEqual(new Set(versions), new Set(["1.0.0"]));
+  assert.deepEqual(new Set(versions), new Set(["1.1.0"]));
 });
 
 test("browser packages contain every runtime entry point", async () => {
@@ -84,5 +85,33 @@ test("the shared helper script loads before the code that uses it", async () => 
   assert.match(await read("dist/extension/chrome/background.js"), /importScripts\("biokhoj-shared\.js"\)/);
   for (const browser of ["chrome", "firefox", "edge"]) {
     await access(new URL(`../dist/extension/${browser}/biokhoj-shared.js`, import.meta.url));
+  }
+});
+
+// The icons users already have, from the live 1.0.0 store package. A new
+// version must not change the product's icon by accident: if the change is
+// meant, update these hashes in the same commit.
+const STORE_ICONS = {
+  "icons/icon16.png": "1626a8c45925ec32a444589539293a21c72bcc26cd717203316497760b4688d2",
+  "icons/icon32.png": "9501a2d784b270b41c18f283d4b028ae8429c8e48c9feef5bca03c4a5aae9299",
+  "icons/icon48.png": "06dbd2081b17f1f22f35cf34b27aa63d7c61b1aab62e3a9ba0a0697490103f1e",
+  "icons/icon128.png": "7437e32859b62bb35eeac90c92296fa1aab1e00b40523cea56c32d094015a12f"
+};
+
+test("browser packages keep the published store icons", async () => {
+  for (const browser of ["chrome", "firefox", "edge"]) {
+    for (const [file, sha256] of Object.entries(STORE_ICONS)) {
+      const bytes = await readFile(new URL(`../dist/extension/${browser}/${file}`, import.meta.url));
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), sha256, `${browser} ${file}`);
+    }
+  }
+});
+
+const PAGES = ["sidebar.html"];
+
+test("extension pages take their version label from the manifest", async () => {
+  for (const page of PAGES) {
+    const html = await readFile(new URL(`../dist/extension/chrome/${page}`, import.meta.url), "utf8");
+    assert.doesNotMatch(html, /(BioPeek|BioGist|BioKhoj)?\s*<span>v\d+\.\d+|\b(BioPeek|BioGist|BioKhoj) v\d+\.\d+/, page);
   }
 });
