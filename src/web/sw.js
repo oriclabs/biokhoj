@@ -1,5 +1,5 @@
 // BioKhoj Service Worker
-const CACHE_NAME = 'biokhoj-v3';
+const CACHE_NAME = 'biokhoj-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,8 @@ const STATIC_ASSETS = [
   './vendor/chart.umd.min.js',
   './manifest.webmanifest',
   './js/biokhoj-core.js',
-  './js/biokhoj-storage.js'
+  './js/biokhoj-storage.js',
+  './js/move-from-biolang-dev.js'
 ];
 
 const API_CACHE_NAME = 'biokhoj-api-v2';

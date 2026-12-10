@@ -627,7 +627,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === "open-pwa") {
-    chrome.tabs.create({ url: "https://biolang.dev/biokhoj/" });
+    chrome.tabs.create({ url: "https://khoj.biolang.dev/" });
     sendResponse({ ok: true });
     return true;
   }

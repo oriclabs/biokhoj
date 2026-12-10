@@ -247,7 +247,7 @@ for (const browser of ['chrome', 'firefox']) {
   test(`${browser}: "open-pwa" goes to biolang.dev`, () => {
     const bg = loadBackground(browser);
     bg.listeners.onMessage({ type: 'open-pwa' }, {}, () => {});
-    assert.deepStrictEqual({ ...bg.calls.find((c) => c[0] === 'tabs.create')[1] }, { url: 'https://biolang.dev/biokhoj/' });
+    assert.deepStrictEqual({ ...bg.calls.find((c) => c[0] === 'tabs.create')[1] }, { url: 'https://khoj.biolang.dev/' });
   });
 }
 
