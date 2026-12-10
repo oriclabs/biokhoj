@@ -12,7 +12,7 @@ const root = path.join(__dirname, '..', '..');
 const sandbox = {};
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'src', 'extension', 'common', 'biokhoj-shared.js'), 'utf8'), sandbox);
-const { classifyEntity, escapeHtml, safeHttpUrl } = sandbox;
+const { classifyEntity, escapeHtml, safeHttpUrl, plainText } = sandbox;
 
 // ── Finding 4: drug classification ──────────────────────────────────────
 
@@ -100,4 +100,23 @@ test('links opened in a new tab carry rel="noopener noreferrer"', () => {
     });
   }
   assert.deepStrictEqual(offenders, []);
+});
+
+// ── PubMed titles in the sidebar ─────────────────────────────────────────
+
+test('plainText — drops PubMed markup and decodes character references', () => {
+  assert.strictEqual(plainText('Uptake in <i>Legionella pneumophila</i> of NH<sub>2</sub> groups'),
+    'Uptake in Legionella pneumophila of NH2 groups');
+  assert.strictEqual(plainText('T&#x2009;cell &amp; B&#8201;cell (p &lt; 0.05)'), 'T\u2009cell & B\u2009cell (p < 0.05)');
+  assert.strictEqual(plainText('Smith &unknown; et al.'), 'Smith &unknown; et al.');
+  assert.strictEqual(plainText(undefined), '');
+});
+
+test('plainText — the sidebar and background use it for every paper title', () => {
+  const sidebar = fs.readFileSync(path.join(root, 'src', 'extension', 'common', 'sidebar.js'), 'utf8');
+  assert.doesNotMatch(sidebar, /textContent = (truncate\()?paper\.title\b/);
+  for (const browser of ['chrome', 'firefox']) {
+    const bg = fs.readFileSync(path.join(root, 'src', 'extension', 'platform', browser, 'background.js'), 'utf8');
+    assert.doesNotMatch(bg, /title: doc\.title \|\|/);
+  }
 });

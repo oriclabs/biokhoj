@@ -106,9 +106,7 @@
       updateEmptyState();
       updateOnboarding();
       if ($searchFilter) $searchFilter.style.display = papers.length > 0 ? "flex" : "none";
-      // Show/hide watch empty state
-      var $watchEmpty = document.getElementById("watch-empty");
-      if ($watchEmpty) $watchEmpty.style.display = watchlist.length === 0 ? "" : "none";
+      renderStarterLists();
       dismissError();
 
       const countResp = await sendMsg({ type: "get-paper-count" });
@@ -243,7 +241,7 @@
       // Title
       const titleDiv = document.createElement("div");
       titleDiv.className = "paper-title";
-      titleDiv.textContent = paper.title;
+      titleDiv.textContent = plainText(paper.title);
       li.appendChild(titleDiv);
 
       // Meta row: journal, date, signal badge, entity chip
@@ -580,7 +578,7 @@
 
   function formatCitation(paper) {
     const authors = paper.authors || "Unknown";
-    const title = paper.title || "Untitled";
+    const title = plainText(paper.title) || "Untitled";
     const journal = paper.journal || "";
     const date = paper.date || "";
     const pmid = paper.pmid || "";
@@ -748,7 +746,7 @@
 
       const title = document.createElement("div");
       title.className = "rl-title";
-      title.textContent = paper.title;
+      title.textContent = plainText(paper.title);
       title.style.cursor = "pointer";
       title.addEventListener("click", () => openPaperDetail(paper));
       div.appendChild(title);
@@ -1034,8 +1032,8 @@
     currentDetailPaper = paper;
     const panel = document.getElementById("paper-detail-panel");
 
-    document.getElementById("pd-title").textContent = truncate(paper.title, 40);
-    document.getElementById("pd-full-title").textContent = paper.title || "Untitled";
+    document.getElementById("pd-title").textContent = truncate(plainText(paper.title), 40);
+    document.getElementById("pd-full-title").textContent = plainText(paper.title) || "Untitled";
     document.getElementById("pd-authors").textContent = paper.authors || "Unknown";
     document.getElementById("pd-journal-date").textContent =
       [paper.journal, paper.date].filter(Boolean).join(" \u2014 ");
@@ -1446,7 +1444,7 @@
 
     const title = document.createElement("div");
     title.className = "jc-title";
-    title.textContent = paper.title || "Untitled";
+    title.textContent = plainText(paper.title) || "Untitled";
     card.appendChild(title);
 
     const journal = document.createElement("div");
@@ -1491,7 +1489,7 @@
     slackBtn.style.fontSize = "11px";
     slackBtn.textContent = "Copy for Slack";
     slackBtn.addEventListener("click", () => {
-      const text = "\uD83D\uDCF0 Journal Club Pick: " + paper.title +
+      const text = "\uD83D\uDCF0 Journal Club Pick: " + plainText(paper.title) +
         " \u2014 " + (paper.journal || "Unknown") +
         " (Signal: " + (paper.signalScore || 0) + ") " +
         (paper.url || "");
@@ -1899,6 +1897,50 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refresh();
   });
+
+  // ── Starter lists ─────────────────────────────────────────────────
+  // Shown while the watchlist is short. A list whose topics are all watched
+  // already is left out.
+
+  function renderStarterLists() {
+    const section = document.getElementById("starter-lists");
+    const box = document.getElementById("starter-list-buttons");
+    if (!section || !box) return;
+    const watched = new Set(watchlist.map((w) => w.name.toLowerCase()));
+    const lists = STARTER_LISTS.filter((l) => l.terms.some((t) => !watched.has(t.toLowerCase())));
+    section.style.display = watchlist.length < 5 && lists.length > 0 ? "" : "none";
+    box.textContent = "";
+    for (const list of lists) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "starter-list";
+      const name = document.createElement("span");
+      name.className = "starter-list-name";
+      name.textContent = list.name;
+      const terms = document.createElement("span");
+      terms.className = "starter-list-terms";
+      terms.textContent = list.terms.join(", ");
+      btn.append(name, terms);
+      btn.setAttribute("aria-label", `Watch ${list.name}: ${list.terms.join(", ")}`);
+      btn.addEventListener("click", () => addStarterList(list, btn));
+      box.appendChild(btn);
+    }
+  }
+
+  async function addStarterList(list, btn) {
+    btn.disabled = true;
+    let added = 0;
+    for (const term of list.terms) {
+      const entity = classifyEntity(term);
+      if (!entity) continue;
+      const resp = await sendMsg({ type: "add-watch", entity });
+      if (resp && resp.ok) added++;
+    }
+    showToast(added ? `Watching ${added} topic${added === 1 ? "" : "s"} from ${list.name}` : `${list.name} is already watched`);
+    dismissOnboarding();
+    await refresh();
+    if (added) await checkNow();
+  }
 
   // ── Onboarding chip clicks ────────────────────────────────────────
 

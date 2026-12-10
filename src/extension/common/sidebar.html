@@ -1237,6 +1237,24 @@
   body.light-theme .onboarding-card h3 { color: #8B6914; }
   body.light-theme .onboarding-card p { color: #475569; }
   body.light-theme .onboarding-chip { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+  .onboarding-chip { font: inherit; font-size: 11px; font-weight: 600; }
+
+  /* Starter lists on a short watchlist */
+  .starter-lists { margin: 10px 14px 14px; }
+  .starter-lists h3 { font-size: 12px; font-weight: 700; color: var(--khoj-text, #e2e8f0); margin-bottom: 2px; }
+  .starter-lists p { font-size: 11px; color: var(--khoj-muted); margin-bottom: 8px; }
+  .starter-list {
+    display: block; width: 100%; text-align: left; font: inherit; cursor: pointer;
+    padding: 8px 10px; margin-bottom: 6px; border-radius: 8px;
+    background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+  }
+  .starter-list:hover, .starter-list:focus-visible { border-color: #F4C430; }
+  .starter-list-name { display: block; font-size: 12px; font-weight: 600; }
+  .starter-list-terms { display: block; font-size: 11px; color: #a3b0c2; margin-top: 2px; }
+  body.light-theme .starter-lists h3 { color: #1e293b; }
+  body.light-theme .starter-list { background: #fff; border-color: #cbd5e1; color: #1e293b; }
+  body.light-theme .starter-list:hover, body.light-theme .starter-list:focus-visible { border-color: #8a6508; }
+  body.light-theme .starter-list-terms { color: #475569; }
   body.light-theme .onboarding-chip:hover { background: #b8860b; color: #fff; border-color: #b8860b; }
 
   /* --- Error / warning bar --- */
@@ -1561,19 +1579,21 @@
     <p>Try watching a gene: type <b>BRCA1</b> above and click <b>Watch</b></p>
     <p>Or try one of these:</p>
     <div class="onboarding-chips">
-      <span class="onboarding-chip" data-entity="TP53">TP53</span>
-      <span class="onboarding-chip" data-entity="olaparib">olaparib</span>
-      <span class="onboarding-chip" data-entity="rs1801133">rs1801133</span>
-      <span class="onboarding-chip" data-entity="CRISPR">CRISPR</span>
+      <button type="button" class="onboarding-chip" data-entity="TP53">TP53</button>
+      <button type="button" class="onboarding-chip" data-entity="olaparib">olaparib</button>
+      <button type="button" class="onboarding-chip" data-entity="rs1801133">rs1801133</button>
+      <button type="button" class="onboarding-chip" data-entity="CRISPR">CRISPR</button>
     </div>
   </div>
   <div class="watch-header">
     <span class="watch-label">Tracking <strong id="watchlist-count">0</strong> entities</span>
   </div>
   <div class="chip-list" id="watchlist-chips"></div>
-  <div class="watch-empty" id="watch-empty" style="display:none">
-    <p style="color:var(--khoj-dim);font-size:11px;text-align:center;padding:20px">Type a gene, drug, or variant above and click <strong style="color:#F4C430">Watch</strong></p>
-  </div>
+  <section class="starter-lists" id="starter-lists" aria-labelledby="starter-lists-heading" style="display:none">
+    <h3 id="starter-lists-heading">Start with a list</h3>
+    <p>Watch a set of related topics at once, then remove any you don't need.</p>
+    <div id="starter-list-buttons"></div>
+  </section>
 </div>
 
 <!-- ═══ TAB: Search ═══ -->

@@ -1,7 +1,7 @@
 // BioKhoj web app: what a reader does and what they should see.
 // @ts-check
 const { test, expect } = require("@playwright/test");
-const { useStandInSources, openApp, seedApp, samplePapers, openTab } = require("./fixtures");
+const { useStandInSources, openApp, seedApp, samplePapers, openTab, pageProblems, settle } = require("./fixtures");
 
 const card = (page, pmid) => page.locator(`#feed-papers > [data-pmid="${pmid}"]`);
 const storedPmids = (page) => page.evaluate(async () => (await window.BioKhojStorage.getAllPapers()).map((p) => p.pmid));
@@ -193,4 +193,31 @@ test("keyboard: / goes to search, and an abstract opens with Enter", async ({ pa
   await page.keyboard.press("Enter");
   await expect(card(page, "38000002").locator(".abstract-full")).toBeVisible();
   await expect(page.locator('#desktop-tabs [data-tab="feed"]')).toHaveAttribute("aria-current", "page");
+});
+
+test("a score stored wrongly is corrected, and the score says what it is made of", async ({ page, context }) => {
+  await useStandInSources(context);
+  await openApp(page);
+  const papers = samplePapers();
+  // An earlier catch-up check stored 50 beside the scorer's real parts.
+  papers[2].signalScore = 50;
+  papers[2].signalBreakdown = { recency: 20, citation_velocity: 0, journal_tier: 10, co_mention_novelty: 0, entity_match_count: 3, author_reputation: 0 };
+  await seedApp(page, { entities: ["BRCA1"], papers });
+
+  const badge = card(page, "38000003").locator(".signal-badge");
+  await expect(badge).toContainText("33");
+  await expect(badge).toHaveAccessibleName("Signal 33 of 100: published recently, journal, mentions your watched topics. Show why.");
+
+  await badge.click();
+  const popover = page.locator("#signal-popover");
+  await expect(popover).toBeVisible();
+  await expect(popover).toContainText("How likely this paper is to matter to you, out of 100");
+  await expect(popover).toContainText("Journal10 of 15");
+  await expect(popover).toContainText("Published recently20 of 25");
+  await expect(popover).toContainText("Signal33");
+  await settle(page);
+  expect(await page.evaluate(pageProblems)).toEqual([]);
+
+  // Papers with no breakdown keep their score.
+  await expect(card(page, "38000001").locator(".signal-badge")).toContainText("86");
 });

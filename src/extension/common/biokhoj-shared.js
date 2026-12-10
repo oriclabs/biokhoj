@@ -54,6 +54,39 @@ function classifyEntity(text) {
   return { name: trimmed, type: "gene" };
 }
 
+// Starter lists for an empty or short watchlist: one click watches a set of
+// related topics, which the reader can then trim. Each term is classified
+// with classifyEntity when it is added, like a typed one.
+const STARTER_LISTS = [
+  { name: "Cancer genomics", terms: ["TP53", "BRCA1", "BRCA2", "KRAS", "EGFR"] },
+  { name: "Gene editing", terms: ["CRISPR", "base editing", "prime editing", "off-target effects"] },
+  { name: "Single-cell and spatial", terms: ["single-cell RNA-seq", "spatial transcriptomics", "cell atlas"] },
+  { name: "Clinical variants", terms: ["pathogenic variant", "variant of uncertain significance", "pharmacogenomics"] },
+  { name: "Microbiome", terms: ["microbiome", "shotgun metagenomics", "antimicrobial resistance"] },
+];
+
+// PubMed titles carry markup: <i>, <sub>, and character references such as
+// &#x2009; or &amp;. Give the plain text: tags dropped, references decoded
+// (unknown ones left as written), runs of spaces, tabs and newlines made one
+// space. Thin and no-break spaces are kept. The web app has the same decoder
+// (decodeXmlText in biokhoj-core.js).
+function plainText(text) {
+  if (!text) return "";
+  const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+  return String(text)
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, ref) => {
+      if (ref[0] === "#") {
+        const code = ref[1] === "x" || ref[1] === "X" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+      }
+      const ch = named[ref.toLowerCase()];
+      return ch === undefined ? whole : ch;
+    })
+    .replace(/[ \t\r\n]+/g, " ")
+    .trim();
+}
+
 // Escape text for HTML content and for quoted attribute values.
 function escapeHtml(str) {
   return String(str == null ? "" : str)
