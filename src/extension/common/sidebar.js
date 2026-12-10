@@ -58,32 +58,7 @@
   loadOnboardingState();
   refresh();
 
-  // ── Entity Classification ───────────────────────────────────────────
-
-  function classifyEntity(text) {
-    const trimmed = (text || "").trim();
-    if (!trimmed) return null;
-
-    if (/^rs\d+$/i.test(trimmed)) return { name: trimmed, type: "variant" };
-    if (/^(c|g|p|m)\.\d/i.test(trimmed)) return { name: trimmed, type: "variant" };
-    if (/^(NM_|NP_|NC_)\d+.*:[cpg]\./i.test(trimmed)) return { name: trimmed, type: "variant" };
-
-    if (/(?:mab|nib|lib|vir|tin|ide|ine|ase|pril|olol|statin|sartan|dipine|cycline|mycin|cillin)$/i.test(trimmed)) {
-      return { name: trimmed, type: "drug" };
-    }
-
-    if (/(?:oma|emia|itis|osis|pathy|trophy|plasia|carcinoma|lymphoma|leukemia|syndrome)$/i.test(trimmed)) {
-      return { name: trimmed, type: "disease" };
-    }
-
-    if (/(?:pathway|signaling|cascade|axis)$/i.test(trimmed)) {
-      return { name: trimmed, type: "pathway" };
-    }
-
-    if (/^[A-Z][A-Z0-9]{1,9}$/.test(trimmed)) return { name: trimmed, type: "gene" };
-
-    return { name: trimmed, type: "gene" };
-  }
+  // classifyEntity, escapeHtml and safeHttpUrl come from biokhoj-shared.js.
 
   // ── Messaging helpers ───────────────────────────────────────────────
 
@@ -2191,12 +2166,6 @@
     }
   }
 
-  function escapeHtml(str) {
-    const d = document.createElement("div");
-    d.textContent = str;
-    return d.innerHTML;
-  }
-
   if ($btnRefreshTrend) $btnRefreshTrend.addEventListener("click", (e) => {
     e.stopPropagation();
     $trendingEmpty.textContent = "Refreshing...";
@@ -2222,6 +2191,29 @@
     });
   }
 
+  // ── Right-click "Lookup in BioKhoj" ──────────────────────────────
+  // The background opens the sidebar and leaves the selected text in session
+  // storage. Nothing read it before, so Lookup only opened the sidebar. Pick it
+  // up when the sidebar loads, or live if it is already open, run the search,
+  // then clear it so it does not run again.
+  function runPendingLookup() {
+    chrome.storage.session.get("biokhoj_lookup", (data) => {
+      const lookup = data && data.biokhoj_lookup;
+      if (!lookup || !lookup.term) return;
+      chrome.storage.session.remove("biokhoj_lookup");
+      if (Date.now() - (lookup.ts || 0) > 5 * 60 * 1000) return; // left over from earlier
+      switchSidebarTab("search");
+      if ($discoverInput) $discoverInput.value = lookup.term;
+      unifiedSearch(lookup.term);
+    });
+  }
+  try {
+    runPendingLookup();
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "session" && changes.biokhoj_lookup && changes.biokhoj_lookup.newValue) runPendingLookup();
+    });
+  } catch (e) { /* storage.session unavailable */ }
+
   function renderSearchResults(results) {
     $discoverResults.innerHTML = "";
     const sources = [
@@ -2240,7 +2232,7 @@
       // Source header (collapsible)
       const header = document.createElement("div");
       header.className = "discover-source-header";
-      header.innerHTML = `<span>${src.label}</span>
+      header.innerHTML = `<span>${escapeHtml(src.label)}</span>
         <div style="display:flex;align-items:center;gap:4px">
           <span class="discover-source-count">${items.length}</span>
           <span class="arrow">&#9660;</span>
@@ -2260,7 +2252,7 @@
           <div class="discover-result-title">${escapeHtml(item.title || "")}</div>
           <div class="discover-result-sub">${escapeHtml(item.subtitle || "")}</div>
           <div class="discover-result-actions">
-            ${item.url ? `<a href="${item.url}" target="_blank" class="btn" style="text-decoration:none">Open</a>` : ""}
+            ${safeHttpUrl(item.url) ? `<a href="${escapeHtml(safeHttpUrl(item.url))}" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none">Open</a>` : ""}
             <button class="btn discover-watch-btn">Watch</button>
           </div>`;
         const watchBtn = div.querySelector(".discover-watch-btn");

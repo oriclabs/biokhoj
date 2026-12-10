@@ -4,8 +4,8 @@
   "short_name": "BioKhoj",
   "version": "1.0.0",
   "description": "Your personal research radar for biology. Monitor genes, drugs, and variants across literature.",
-  "author": { "email": "devking2021@gmail.com" },
-  "homepage_url": "https://lang.bio/biokhoj",
+  "author": "Oric Labs",
+  "homepage_url": "https://biolang.dev/biokhoj/",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

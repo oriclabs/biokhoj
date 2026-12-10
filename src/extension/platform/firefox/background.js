@@ -6,6 +6,14 @@ const ALARM_INTERVAL_MINUTES = 240; // 4 hours
 const PUBMED_DELAY_MS = 350;
 const MAX_PAPERS = 500;
 const PUBMED_BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
+const CHECK_BATCH_SIZE = 5;        // watched entities searched per check
+const BIORXIV_WINDOW_DAYS = 7;
+const BIORXIV_MAX_PAGES = 10;      // the API returns about 30 records a page
+const BIORXIV_PARALLEL = 5;        // pages fetched at once; one page can take 20 s
+
+// classifyEntity is shared with the sidebar. Chrome's service worker loads it
+// here; Firefox's manifest lists the file before this one instead.
+if (typeof importScripts === "function") importScripts("biokhoj-shared.js");
 
 // ── Installation & Alarm Setup ──────────────────────────────────────
 
@@ -42,43 +50,15 @@ browser.runtime.onInstalled.addListener(() => {
   });
 });
 
-// Open sidebar on action click
-browser.action.onClicked.addListener(async (tab) => {
-  await browser.sidePanel.open({ tabId: tab.id });
-});
-
-// ── Entity Classification ───────────────────────────────────────────
-
-function classifyEntity(text) {
-  const trimmed = (text || "").trim();
-  if (!trimmed) return null;
-
-  // Variant patterns: rs IDs, HGVS-like, p. notation
-  if (/^rs\d+$/i.test(trimmed)) return { name: trimmed, type: "variant" };
-  if (/^(c|g|p|m)\.\d/i.test(trimmed)) return { name: trimmed, type: "variant" };
-  if (/^(NM_|NP_|NC_)\d+.*:[cpg]\./i.test(trimmed)) return { name: trimmed, type: "variant" };
-
-  // Drug patterns: common suffixes
-  if (/(?:mab|nib|lib|vir|tin|ide|ine|ase|pril|olol|statin|sartan|dipine|cycline|mycin|cillin)$/i.test(trimmed)) {
-    return { name: trimmed, type: "drug" };
-  }
-
-  // Disease patterns: common suffixes/keywords
-  if (/(?:oma|emia|itis|osis|pathy|trophy|plasia|carcinoma|lymphoma|leukemia|syndrome)$/i.test(trimmed)) {
-    return { name: trimmed, type: "disease" };
-  }
-
-  // Pathway patterns
-  if (/(?:pathway|signaling|cascade|axis)$/i.test(trimmed)) {
-    return { name: trimmed, type: "pathway" };
-  }
-
-  // Gene-like: uppercase letters/numbers, 2-10 chars
-  if (/^[A-Z][A-Z0-9]{1,9}$/.test(trimmed)) return { name: trimmed, type: "gene" };
-
-  // Default: treat as gene
-  return { name: trimmed, type: "gene" };
+// Open the sidebar. Firefox has no sidePanel API; it has sidebarAction, which
+// only opens while handling a user action, so call it before the first await.
+function openSidebar(tab) {
+  browser.sidebarAction.open().catch(() => {});
 }
+
+browser.action.onClicked.addListener((tab) => {
+  openSidebar(tab);
+});
 
 // ── PubMed Search ───────────────────────────────────────────────────
 
@@ -152,58 +132,57 @@ function computeSignalScore(paper) {
 
 browser.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_NAME) {
-    await runCheck();
+    await runCheckShared();
   }
 });
+
+// A check that is already running is shared, not started again. Adding the
+// first entities from the sidebar fires a check per add; overlapping checks
+// downloaded the same pages and overwrote each other's results.
+//
+// Firefox stops an idle background page after about 30 seconds, and Chrome its
+// service worker; waiting on the network does not count as activity, but an
+// extension API call does. A check can outlast that (bioRxiv pages are slow),
+// and in Firefox it was stopped before saving anything, so a cheap API call
+// keeps the page alive while the check runs.
+const KEEPALIVE_MS = 20 * 1000;
+let checkInFlight = null;
+function runCheckShared() {
+  if (!checkInFlight) {
+    const keepAlive = setInterval(() => { browser.runtime.getPlatformInfo().catch(() => {}); }, KEEPALIVE_MS);
+    checkInFlight = runCheck().finally(() => {
+      clearInterval(keepAlive);
+      checkInFlight = null;
+    });
+  }
+  return checkInFlight;
+}
 
 async function runCheck() {
   const data = await browser.storage.local.get(["biokhoj_watchlist", "biokhoj_papers", "biokhoj_settings"]);
   const watchlist = data.biokhoj_watchlist || [];
   if (watchlist.length === 0) return;
 
-  // Sort by priority (desc) then lastChecked (asc) — check highest priority + stalest first
-  const sorted = [...watchlist].sort((a, b) => {
-    const pDiff = (b.priority || 0) - (a.priority || 0);
-    if (pDiff !== 0) return pDiff;
-    return (a.lastChecked || 0) - (b.lastChecked || 0);
-  });
-
-  const toCheck = sorted.slice(0, 5);
+  const toCheck = selectEntitiesToCheck(watchlist, CHECK_BATCH_SIZE);
   const existingPapers = data.biokhoj_papers || [];
   const existingPmids = new Set(existingPapers.map(p => p.pmid));
   const newPapers = [];
   const now = Date.now();
 
-  for (const entity of toCheck) {
-    // Search PubMed
-    const pubmedPapers = await searchPubMed(entity.name, 5);
-    await sleep(PUBMED_DELAY_MS);
+  // One bioRxiv download per check, shared by every entity below. It is slow,
+  // so it runs while PubMed is searched.
+  const biorxivDownload = fetchRecentBioRxiv(new Date(now)).catch(() => []); // bioRxiv is optional
 
-    // Search bioRxiv
-    let biorxivPapers = [];
-    try {
-      const end = new Date();
-      const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
-      const fmt = d => d.toISOString().slice(0, 10);
-      const resp = await fetch(`https://api.biorxiv.org/details/biorxiv/${fmt(start)}/${fmt(end)}/0/5`);
-      if (resp.ok) {
-        const data = await resp.json();
-        const query = entity.name.toLowerCase();
-        biorxivPapers = (data.collection || [])
-          .filter(p => ((p.title || "") + " " + (p.abstract || "")).toLowerCase().includes(query))
-          .slice(0, 3)
-          .map(p => ({
-            pmid: null,
-            title: p.title || "Untitled",
-            journal: "bioRxiv",
-            date: p.date || "",
-            authors: (p.authors || "").substring(0, 80),
-            url: p.doi ? "https://doi.org/" + p.doi : "#",
-            doi: p.doi || "",
-            source: "biorxiv"
-          }));
-      }
-    } catch (e) { /* bioRxiv is optional */ }
+  const pubmedByEntity = [];
+  for (const entity of toCheck) {
+    pubmedByEntity.push(await searchPubMed(entity.name, 5));
+    await sleep(PUBMED_DELAY_MS);
+  }
+  const biorxivRecords = await biorxivDownload;
+
+  for (const [i, entity] of toCheck.entries()) {
+    const pubmedPapers = pubmedByEntity[i];
+    const biorxivPapers = matchBioRxiv(biorxivRecords, entity.name, 3);
 
     const allPapers = [...pubmedPapers, ...biorxivPapers];
 
@@ -271,6 +250,75 @@ async function runCheck() {
   await fetchCitationsForReadingList();
 }
 
+// Pick the watched entities to search this run. Oldest lastChecked goes first,
+// so successive runs rotate through the whole watchlist; priority only breaks
+// ties (for example among entities never checked). Sorting by priority first
+// meant entities past the first batch were never checked.
+function selectEntitiesToCheck(watchlist, limit) {
+  return [...watchlist].sort((a, b) => {
+    const tDiff = (a.lastChecked || 0) - (b.lastChecked || 0);
+    if (tDiff !== 0) return tDiff;
+    return (b.priority || 0) - (a.priority || 0);
+  }).slice(0, limit);
+}
+
+// Download the recent bioRxiv window once. The details API pages by cursor
+// (about 30 records a page, oldest first) and gives the window size in
+// messages[0].total. A busy week runs to 50+ pages, so past the cap we take the
+// newest pages: checks run every few hours, so those hold what is new. Single
+// pages can take many seconds, so the rest are fetched a few at a time.
+async function fetchRecentBioRxiv(end) {
+  const start = new Date(end.getTime() - BIORXIV_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const fmt = d => d.toISOString().slice(0, 10);
+  const base = `https://api.biorxiv.org/details/biorxiv/${fmt(start)}/${fmt(end)}`;
+  const getPage = async (cursor) => {
+    const resp = await fetch(`${base}/${cursor}/json`);
+    if (!resp.ok) throw new Error("bioRxiv API error " + resp.status);
+    return resp.json();
+  };
+
+  const first = await getPage(0);
+  const records = [...(first.collection || [])];
+  const pageSize = records.length;
+  const total = Number(first.messages?.[0]?.total) || 0;
+  if (pageSize === 0) return records;
+
+  const cursors = [];
+  for (let c = pageSize; c < total; c += pageSize) cursors.push(c);
+  const wanted = cursors.slice(-(BIORXIV_MAX_PAGES - 1));
+  for (let i = 0; i < wanted.length; i += BIORXIV_PARALLEL) {
+    const pages = await Promise.allSettled(wanted.slice(i, i + BIORXIV_PARALLEL).map(getPage));
+    // A failed page is skipped; the rest are kept in order
+    for (const page of pages) {
+      if (page.status === "fulfilled") records.push(...(page.value.collection || []));
+    }
+  }
+  return records;
+}
+
+// Papers from the downloaded bioRxiv records that mention an entity in the
+// title or abstract, newest first.
+function matchBioRxiv(records, entityName, limit) {
+  const query = (entityName || "").toLowerCase();
+  if (!query) return [];
+  const matches = [];
+  for (let i = records.length - 1; i >= 0 && matches.length < limit; i--) {
+    const p = records[i];
+    if (!((p.title || "") + " " + (p.abstract || "")).toLowerCase().includes(query)) continue;
+    matches.push({
+      pmid: null,
+      title: p.title || "Untitled",
+      journal: "bioRxiv",
+      date: p.date || "",
+      authors: (p.authors || "").substring(0, 80),
+      url: p.doi ? "https://doi.org/" + p.doi : "#",
+      doi: p.doi || "",
+      source: "biorxiv"
+    });
+  }
+  return matches;
+}
+
 // ── Citation Tracker (OpenAlex) ─────────────────────────────────────
 
 async function fetchCitationsForReadingList() {
@@ -332,7 +380,7 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
     if (!text) return;
     const entity = classifyEntity(text);
     // Open sidebar first (must be in direct user gesture), then store data
-    if (tab && tab.id) browser.sidePanel.open({ tabId: tab.id }).catch(() => {});
+    openSidebar(tab);
     browser.storage.session.set({ biokhoj_lookup: { term: entity.name, type: entity.type, ts: Date.now() } });
     return;
   }
@@ -396,9 +444,7 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!entity) return;
 
   // Open sidebar immediately (must be in direct user gesture context)
-  if (tab && tab.id) {
-    browser.sidePanel.open({ tabId: tab.id }).catch(() => {});
-  }
+  openSidebar(tab);
 
   const data = await browser.storage.local.get("biokhoj_watchlist");
   const watchlist = data.biokhoj_watchlist || [];
@@ -546,7 +592,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === "check-now") {
-    runCheck().then(() => {
+    runCheckShared().then(() => {
       sendResponse({ ok: true });
     }).catch((e) => {
       sendResponse({ ok: false, error: e.message });
@@ -573,7 +619,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === "open-pwa") {
-    browser.tabs.create({ url: "https://lang.bio/biokhoj" });
+    browser.tabs.create({ url: "https://biolang.dev/biokhoj/" });
     sendResponse({ ok: true });
     return true;
   }
@@ -627,13 +673,15 @@ async function fetchTrendingBioRxiv(force) {
   const end = new Date();
   const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
   const fmt = d => d.toISOString().slice(0, 10);
-  const url = `https://api.biorxiv.org/details/biorxiv/${fmt(start)}/${fmt(end)}/0/15`;
+  // The last path part is the response format, not a count; the API returns
+  // about 30 records a page, so the list is trimmed below.
+  const url = `https://api.biorxiv.org/details/biorxiv/${fmt(start)}/${fmt(end)}/0/json`;
 
   try {
     const resp = await fetch(url);
     if (!resp.ok) throw new Error("bioRxiv API error " + resp.status);
     const data = await resp.json();
-    const collection = data.collection || [];
+    const collection = (data.collection || []).slice(0, 15);
     const papers = collection.map(p => ({
       title: p.title || "Untitled",
       category: p.category || "biology",
@@ -657,12 +705,12 @@ async function fetchTrendingMedRxiv() {
   const end = new Date();
   const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
   const fmt = d => d.toISOString().slice(0, 10);
-  const url = `https://api.biorxiv.org/details/medrxiv/${fmt(start)}/${fmt(end)}/0/10`;
+  const url = `https://api.biorxiv.org/details/medrxiv/${fmt(start)}/${fmt(end)}/0/json`;
   try {
     const resp = await fetch(url);
     if (!resp.ok) return [];
     const data = await resp.json();
-    return (data.collection || []).map(p => ({
+    return (data.collection || []).slice(0, 10).map(p => ({
       title: p.title || "Untitled",
       category: p.category || "clinical",
       date: p.date || "",
