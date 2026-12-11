@@ -1,5 +1,5 @@
 // BioKhoj Service Worker
-const CACHE_NAME = 'biokhoj-v4';
+const CACHE_NAME = 'biokhoj-v5';
 const STATIC_ASSETS = [
   './',
   './index.html',

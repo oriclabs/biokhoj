@@ -499,3 +499,13 @@ test('mergeDuplicatePapers — keeps one record per paper, with everything the c
   assert.deepStrictEqual([p.saved, p.starred, p.read, p.savedAt, p.notes], [true, true, true, 5, 'check fig 2']);
   assert.strictEqual(await storage.mergeDuplicatePapers(), 0);
 });
+
+test('mergeDuplicatePapers — different notes are all kept, the same note once', async () => {
+  const db = storage.getDB();
+  for (const notes of ['check fig 2', 'ask Ana about the cohort', ' check fig 2\n', '', 'no']) {
+    await db.papers.add({ pmid: 'dup-002', title: 'N', matchedEntities: [], notes, paperTags: [] });
+  }
+  assert.strictEqual(await storage.mergeDuplicatePapers(), 4);
+  const left = (await storage.getAllPapers()).filter(p => p.pmid === 'dup-002');
+  assert.deepStrictEqual(left.map(p => p.notes), ['check fig 2\n\nask Ana about the cohort\n\nno']);
+});

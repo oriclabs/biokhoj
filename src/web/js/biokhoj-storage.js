@@ -180,8 +180,8 @@
   /**
    * Merge papers stored more than once under the same id (earlier versions
    * could add a paper twice when two checks overlapped). The first record is
-   * kept; it gains the others' entities, tags and notes, and stays saved,
-   * starred or read if any copy was.
+   * kept; it gains the others' entities, tags and notes (different notes one
+   * after the other), and stays saved, starred or read if any copy was.
    * @returns {Promise<number>} how many duplicate records were removed
    */
   async function mergeDuplicatePapers() {
@@ -189,10 +189,13 @@
     return d.transaction('rw', d.papers, async () => {
       const all = (await d.papers.toArray()).sort((a, b) => a.id - b.id);
       const first = new Map();
+      const notes = new Map(); // each paper's different notes
       let removed = 0;
       for (const p of all) {
         if (!p.pmid) continue;
         const keep = first.get(p.pmid);
+        if (!keep) notes.set(p.pmid, new Set());
+        if ((p.notes || '').trim()) notes.get(p.pmid).add(p.notes.trim());
         if (!keep) { first.set(p.pmid, p); continue; }
         const changes = {
           matchedEntities: [...new Set([...(keep.matchedEntities || []), ...(p.matchedEntities || [])])],
@@ -201,7 +204,7 @@
           starred: !!(keep.starred || p.starred),
           read: !!(keep.read || p.read),
           savedAt: keep.savedAt || p.savedAt || null,
-          notes: keep.notes || p.notes || ''
+          notes: [...notes.get(p.pmid)].join('\n\n')
         };
         Object.assign(keep, changes);
         await d.papers.update(keep.id, changes);
