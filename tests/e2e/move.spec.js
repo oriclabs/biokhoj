@@ -120,3 +120,23 @@ test("if biolang.dev does not answer, the app still starts and tries again next 
   expect(await page.evaluate(() => [localStorage.getItem("moved-from-biolang-dev"), localStorage.getItem("moved-from-biolang-dev-tries")]))
     .toEqual([null, "1"]);
 });
+
+test("a setting that cannot be saved here keeps the old copy", async ({ context }) => {
+  const old = await setUp(context);
+  await seedOld(old);
+  const before = await oldState(old);
+  // The browser refuses to save it, as when its storage is full.
+  await context.addInitScript(() => {
+    if (location.hostname !== "khoj.biolang.dev") return;
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === "biokhoj-theme") throw new DOMException("full", "QuotaExceededError");
+      return save.call(this, k, v);
+    };
+  });
+  const page = await context.newPage();
+  await openNew(page);
+  await expect(page.locator("#sidebar-watchlist")).toContainText("TP53");
+  expect(await page.evaluate(() => localStorage.getItem("moved-from-biolang-dev"))).toBe(null);
+  expect(await oldState(old)).toEqual(before);
+});
